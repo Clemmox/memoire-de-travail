@@ -1868,7 +1868,7 @@ $('pclist').addEventListener('click',e=>{const b=e.target.closest('[data-pgo]');
 const TOUR=[
  {c:'Le menu',tab:'tutoriel',sel:'aside nav',h:'Le menu de l’application',t:'Voici le menu. Chaque onglet a son pictogramme pour le retrouver facilement. Touche un onglet pour l’ouvrir.'},
  {c:'L’accueil',tab:'accueil',sel:'.qbtns',h:'Les raccourcis',t:'L’application s’ouvre ici. Ces trois gros boutons t’emmènent directement au minuteur, à ta liste de tâches et à ta fin de journée.'},
- {c:'L’accueil',tab:'accueil',sel:'#dash',h:'Ton tableau de bord',t:'En un coup d’œil : ton travail du jour, les tâches à faire bientôt, tes cours de demain, l’état de ton sac et une méthode d’étude à découvrir.'},
+ {c:'L’accueil',tab:'accueil',sel:'#dash',h:'Ton tableau de bord',t:'En un coup d’œil : ton travail du jour, les tâches à faire bientôt, tes bilans à faire et une méthode d’étude à découvrir.'},
  {c:'Le minuteur',tab:'minuteur',sel:'#dial',h:'Le minuteur visuel',t:'Le disque se vide au fil du temps : tu vois d’un coup d’œil combien il en reste. Rouge, c’est le travail ; bleu, c’est la pause.'},
  {c:'Le minuteur',tab:'minuteur',sel:'#go',h:'Démarrer et mettre en pause',t:'Appuie ici pour lancer le minuteur, puis pour le mettre en pause si tu dois t’arrêter. À la fin d’un temps de travail, tu pourras demander 5 minutes de plus.'},
  {c:'Le minuteur',tab:'minuteur',sel:'#strip',h:'Les étapes de ta séance',t:'Ta séance est faite de temps de travail et de pauses. La case entourée, c’est l’étape en cours.'},
@@ -2257,9 +2257,6 @@ function renderHome(){
   $('dash').innerHTML=`
    <div class="dc"><h2>${ic('etude')}Mon travail du jour</h2>${work}<button type="button" class="btn" data-hgo="etude-day">Voir mon travail du jour</button></div>
    <div class="dc"><h2>${ic('todo')}À faire bientôt</h2>${soon}<button type="button" class="btn" data-hgo="todo-add">+ Ajouter une tâche</button></div>
-   <div class="dc"><h2>${ic('sac')}Pour demain</h2>${tomo}<button type="button" class="btn" data-hgo="sac">Préparer mon sac</button></div>
-   ${(()=>{const nx=exams.list.filter(x=>x.date&&dayIdx(x.date)>=0).sort((a,b)=>a.date<b.date?-1:1);if(!nx.length)return'';const x=nx[0],c=exCourse(x),rem=exSessions(x).reduce((a,t)=>a+t.rem,0);
-     return `<div class="dc"><h2>${ic('examen')}Mes examens</h2><p class="big" style="font-size:calc(22px*var(--fs,1))">${esc(c.n)} <small>${inTxt(dayIdx(x.date))}</small></p><p>${nx.length>1?`${nx.length} examens à venir · `:''}${rem?`encore ${mins(rem)} de révisions pour cet examen`:'révisions terminées pour cet examen'}</p><button type="button" class="btn" data-hgo="examen">Voir mes examens</button></div>`})()}
    ${(()=>{const n=bilPending().length,w=bil.list.filter(b=>b.wait).length;return n||w?`<div class="dc"><h2>${ic('bilan')}Mes bilans</h2><p class="big">${n+w} <small>à compléter</small></p><p>${n?`${n} interro${n>1?'s ou devoirs':' ou devoir'} à faire le bilan`:''}${n&&w?' · ':''}${w?`${w} note${w>1?'s':''} à ajouter`:''}</p><button type="button" class="btn" data-hgo="bilan">Faire mes bilans</button></div>`:''})()}
    <div class="dc"><h2>${ic('methode')}La méthode du jour</h2><p class="big" style="font-size:calc(22px*var(--fs,1))">${esc(mm.n)}</p><p>${esc(mm.steps[0])}</p><button type="button" class="btn" data-hgo="meth-${mi}">Découvrir la méthode</button></div>`;
 }
