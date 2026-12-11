@@ -123,6 +123,7 @@ nav{display:flex;flex-direction:column;gap:6px;flex:1 0 auto}
     <button class="tab" role="tab" id="tab-minuteur" aria-selected="true" aria-controls="minuteur"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 13.5V9M9.5 2.5h5M12 2.5v3M19 6.5l1.5-1.5"/></svg><span class="lbl">Minuteur<b id="tabtime"></b></span></button>
     <button class="tab" role="tab" id="tab-planning" aria-selected="false" tabindex="-1" aria-controls="planning"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17h2M11 17h2"/></svg><span class="lbl">Planning</span></button>
     <button class="tab" role="tab" id="tab-todo" aria-selected="false" tabindex="-1" aria-controls="todo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l1.8 1.8L9 5M4 13l1.8 1.8L9 11.5M12 7h8M12 13.5h8"/><rect x="4" y="17.5" width="4" height="3.5" rx="1"/><path d="M12 19.5h8"/></svg><span class="lbl">Liste de tâches</span></button>
+    <button class="tab" role="tab" id="tab-bilan" aria-selected="false" tabindex="-1" aria-controls="bilan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 12l2.2 2.2L15.5 9.5M8.5 17.5h7"/></svg><span class="lbl">Mes bilans<b id="tabbil"></b></span></button>
     <button class="tab" role="tab" id="tab-etude" aria-selected="false" tabindex="-1" aria-controls="etude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg><span class="lbl">Planificateur de travail</span></button>
     <button class="tab" role="tab" id="tab-methode" aria-selected="false" tabindex="-1" aria-controls="methode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span class="lbl">Méthode d’étude</span></button>
     <button class="tab" role="tab" id="tab-sac" aria-selected="false" tabindex="-1" aria-controls="sac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9a5.5 5.5 0 0 1 11 0v10.5a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M10 3.5h4M9 13.5h6v3.5H9z"/></svg><span class="lbl">Préparation de mon sac</span></button>
@@ -433,6 +434,73 @@ main{container-type:inline-size}
 <p class="tnote" id="tnote" hidden>Pour choisir une matière, place d’abord tes cours dans ton horaire (onglet Planning, bouton « Horaire de cours »).</p>
 <div class="ttab" id="ttab"></div>
 <button class="btn tundo" id="tundo" type="button" hidden>Annuler la suppression</button>
+</div>
+</section>
+<section class="band" id="bilan" role="tabpanel" aria-labelledby="tab-bilan" hidden>
+<style>
+/* --- Mes bilans : suivi après une interro ou un devoir --- */
+.bsec{margin-top:28px}
+.bsec>h2{font-size:clamp(21px,2.6vw,26px);margin-bottom:6px}
+.bsec>.bhint{margin:0 0 12px;color:var(--soft);font-size:15px}
+.blist{display:grid;gap:12px}
+.bcard{background:var(--card);border-radius:18px;padding:16px 18px;border-left:6px solid var(--c,var(--line));display:grid;gap:8px}
+.bcard .bk{font-size:14px;font-weight:700;color:var(--soft);margin:0}
+.bcard h3{font-size:19px;overflow-wrap:anywhere}
+.bcard .bact{margin-top:2px}
+.bmeta{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;font-size:15px;color:var(--soft)}
+.bmeta b{color:var(--ink)}
+.bcard .btxt{margin:0;font-size:15px}
+.bcard .btxt b{display:block;font-size:13px;color:var(--soft)}
+.btags{display:flex;flex-wrap:wrap;gap:6px}
+.btag{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--pausebg);color:var(--pause);font-size:13px;font-weight:700}
+.btag.wait{background:var(--workbg);color:var(--work)}
+.bact{display:flex;flex-wrap:wrap;gap:8px}
+.bact .btn{min-height:44px;padding:0 16px;font-size:15px}
+.bact .btn.main{background:var(--pause);border-color:var(--pause);color:#fff}
+.bact .btn.warn{border-color:var(--work);color:var(--work)}
+.bform{display:grid;gap:10px;background:var(--bg);border-radius:14px;padding:16px;margin-top:4px}
+.bform h4{font-size:17px;margin:10px 0 0}
+.bform h4:first-child{margin-top:0}
+.bform .bhint{margin:0;font-size:14px;color:var(--soft)}
+.bform input[type=text],.bform input[type=date],.bform select,.bform textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
+.bform textarea{min-height:70px;resize:vertical}
+.bfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.bchips{display:flex;flex-wrap:wrap;gap:8px}
+.bchip{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);font-size:15px;font-weight:500;text-align:left}
+.bchip[aria-pressed=true]{background:var(--pause);border-color:var(--pause);color:#fff;font-weight:700}
+.bchip[aria-pressed=true]::before{content:"✓ "}
+.bfeel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bfeel button{min-height:70px;border-radius:14px;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center;gap:2px;font-size:14px;font-weight:500;padding:6px 2px}
+.bfeel button span{font-size:28px;line-height:1}
+.bfeel button[aria-pressed=true]{border-color:var(--pause);background:var(--pausebg);font-weight:700}
+.bnote{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700}
+.bnote input{font:inherit;font-size:20px;width:84px;height:48px;text-align:center;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.bnote input:disabled{opacity:.4}
+.bopt{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
+.bopt input{width:22px;height:22px;accent-color:var(--pause);flex:none}
+.bmsg{margin:0;padding:10px 14px;border-radius:12px;background:var(--workbg);color:var(--work);font-size:15px}
+.bstats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.bstat{background:var(--card);border-radius:18px;padding:16px 18px;display:grid;gap:4px}
+.bstat h3{font-size:15px;color:var(--soft);font-weight:500}
+.bstat .num{font-size:28px;font-weight:700;line-height:1.15}
+.bstat p{margin:0;font-size:15px}
+.bbest{background:var(--pausebg);border-radius:16px;padding:14px 18px;margin:12px 0 0}
+.bbest p{margin:0}
+.bmeth{background:var(--card);border-radius:18px;padding:6px 18px;margin-top:12px}
+.bmrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.bmrow:last-child{border-bottom:0}
+.bmrow .n{font-weight:700;background:none;border:0;padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px;font-size:16px}
+.bmrow .v{font-size:15px;color:var(--soft);text-align:right;white-space:nowrap}
+.bmrow .v b{color:var(--ink)}
+.bmrow .bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--bg);overflow:hidden}
+.bmrow .bar i{display:block;height:100%;background:var(--pause);border-radius:4px}
+.bempty{margin:0;color:var(--soft)}
+@container (max-width:520px){.bfeel{grid-template-columns:repeat(2,minmax(0,1fr))}.bmrow{grid-template-columns:minmax(0,1fr)}.bmrow .v{text-align:left}}
+</style>
+<div class="pwrap">
+<div class="thead"><h1 class="ptitle">Mes bilans</h1><button class="btn main" id="bnew" type="button">+ Faire un bilan</button></div>
+<p class="tsum">Après une interro ou un devoir, fais ton bilan : la méthode utilisée, le temps passé, ton résultat. Petit à petit, tu découvres ce qui marche le mieux pour toi.</p>
+<div id="bbody"></div>
 </div>
 </section>
 <section class="band" id="etude" role="tabpanel" aria-labelledby="tab-etude" hidden>
@@ -1246,6 +1314,7 @@ function renderTasks(){
 <button type="button" class="play" data-play="${k.id}" aria-label="Lancer le minuteur pour cette tâche" title="Lancer le minuteur"${k.done||!k.t?' disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
 <button type="button" class="x" data-del="${k.id}" aria-label="Supprimer la tâche">×</button></div>`}).join('');
   $('ttab').innerHTML=h;
+  if(typeof bilBadge==='function')try{bilBadge()}catch(e){}
 }
 $('tadd').onclick=()=>{const k={id:'t'+Date.now().toString(36),cid:'',cn:'',cc:'',type:'',t:'',min:30,done:false,at:Date.now()};tasks.unshift(k);tNew=k.id;saveT();renderTasks();tNew=null;
   const s=$('ttab').querySelector(`[data-id="${k.id}"] select`);if(s){s.focus();s.scrollIntoView({block:'nearest'})}};
@@ -1675,6 +1744,8 @@ const TOUR=[
  {c:'La liste de tâches',tab:'todo',sel:'#ttab',h:'Remplir ta tâche',t:'Pour chaque tâche, choisis la matière et le type de travail, écris l’intitulé, puis indique l’échéance et le temps que tu penses y passer.'},
  {c:'La liste de tâches',tab:'todo',sel:'#ttab .play',h:'Lancer le minuteur',t:'Ce bouton violet lance le minuteur pour cette tâche. Pendant la séance, « Comment faire ? » te conseille une méthode d’étude.'},
  {c:'La liste de tâches',tab:'todo',sel:'#ttab .ck',h:'Cocher une tâche faite',t:'Quand ta tâche est terminée, coche-la. Elle passe en bas de la liste.'},
+ {c:'Mes bilans',tab:'bilan',sel:'#bbody .bsec',h:'Faire ton bilan',t:'Après une interro ou un devoir, il apparaît ici. Note la méthode utilisée, le temps vraiment passé, ce que tu as ressenti et ta note.'},
+ {c:'Mes bilans',tab:'bilan',sel:'#bnew',h:'Ajouter un bilan',t:'Une interro qui n’était pas dans ta liste ? Ce bouton te permet d’en faire le bilan quand même. Plus bas, l’application te montre la méthode qui te réussit le mieux.'},
  {c:'Le travail du jour',tab:'etude',pre:()=>sview('day'),sel:'#etude .views',h:'Le planificateur de travail',t:'Ici, deux vues : ton travail du jour et ta routine de travail.'},
  {c:'Le travail du jour',tab:'etude',pre:()=>sview('day'),sel:'#agenda',h:'Ton travail du jour',t:'L’application place tes tâches dans tes moments d’étude, en commençant par les plus urgentes. Les grosses tâches sont découpées sur plusieurs jours.'},
  {c:'Le travail du jour',tab:'etude',pre:()=>sview('day'),sel:'#agenda [data-go]',h:'Lancer ta séance',t:'Ce bouton lance le minuteur avec toutes les tâches de ce moment d’étude. Coche chaque tâche quand elle est faite : le minuteur passe à la suite.'},
@@ -1692,7 +1763,7 @@ const TOUR=[
  {c:'La fin de journée',tab:'fin-journee',sel:'#flist .op',h:'Les raccourcis',t:'Ces boutons t’emmènent directement au bon endroit pour terminer une étape.'},
  {c:'La fin de journée',tab:'fin-journee',sel:'#fproud',h:'Ta réussite du jour',t:'Note une chose dont tu es fier ou fière aujourd’hui. Chaque petit pas compte !'},
  {c:'Fin',tab:'tutoriel',sel:'#chaps',h:'Bravo, tu connais l’application !',t:'Tu peux revenir ici quand tu veux pour revoir un point précis.'}];
-const CHAPS=[['L’accueil','accueil'],['Le minuteur','minuteur'],['Le planning','planning'],['L’horaire de cours','planning'],['La liste de tâches','todo'],['Le travail du jour','etude'],['La routine de travail','etude'],['Les méthodes d’étude','methode'],['Le sac','sac'],['La fin de journée','fin-journee']];
+const CHAPS=[['L’accueil','accueil'],['Le minuteur','minuteur'],['Le planning','planning'],['L’horaire de cours','planning'],['La liste de tâches','todo'],['Mes bilans','bilan'],['Le travail du jour','etude'],['La routine de travail','etude'],['Les méthodes d’étude','methode'],['Le sac','sac'],['La fin de journée','fin-journee']];
 let tour=null,tSave={i:0,done:false,seen:false,v:[]};
 try{const v=JSON.parse(localStorage.getItem('mt-tour')||'null');if(v)tSave={...tSave,...v}}catch(e){}
 const saveTour=()=>{try{localStorage.setItem('mt-tour',JSON.stringify(tSave))}catch(e){}};
@@ -1741,6 +1812,126 @@ let tRaf=0;const tRe=()=>{if(!tour||tRaf)return;tRaf=requestAnimationFrame(()=>{
 addEventListener('resize',tRe);addEventListener('scroll',tRe,true);
 document.addEventListener('keydown',e=>{if(!tour)return;if(e.key==='Escape')tourEnd(false);else if(e.key==='ArrowRight'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))tourGo(1);else if(e.key==='ArrowLeft'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))tourGo(-1)});
 
+/* --- mes bilans : suivi après une interro ou un devoir --- */
+const FEEL=[['😣','Difficile'],['😐','Moyen'],['🙂','Bien'],['😄','Très bien']];
+const BTYPES=['Interro','Devoir'];
+let bil={list:[],skip:[]},bOpen=null;
+try{const v=JSON.parse(localStorage.getItem('mt-bilan')||'null');if(v&&Array.isArray(v.list))bil={skip:[],...v}}catch(e){}
+const saveBil=()=>{try{localStorage.setItem('mt-bilan',JSON.stringify(bil))}catch(e){}};
+const todayKey=()=>dkey(new Date());
+const fmtDay=k=>{if(!k)return'';const [y,m,d]=k.split('-').map(Number);return `${d} ${MOIS[m-1]}`};
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
+const pct=b=>{const g=num(b.g),m=num(b.gmax);return !b.wait&&!b.nograde&&g!==null&&m?Math.max(0,Math.min(100,100*g/m)):null};
+const fmtN=n=>String(Math.round(n*10)/10).replace('.',',');
+/* Tâches qui attendent un bilan : interro passée (ou faite), devoir terminé (ou date passée) */
+function bilPending(){const tk=todayKey();return tasks.filter(k=>BTYPES.includes(k.type)&&k.t&&!bil.skip.includes(k.id)&&!bil.list.some(b=>b.tid===k.id)
+  &&(k.type==='Interro'?(k.due?k.due<=tk:k.done):(k.done||(k.due&&k.due<tk))))}
+function bilBadge(){const n=bilPending().length;$('tabbil').textContent=n?String(n):''}
+function bilCourse(b){const c=courseOf(b.cid);return {n:c?c.n:(b.cn||'Sans matière'),c:c?c.c:(b.cc||'')}}
+function bilForm(b,free){const sc=schoolCourses(),est=b.est||0,timer=b.timer||0;
+  const real=b.real||timer||est||30;
+  return `<form class="bform" data-form="${esc(bOpen)}">
+${free?`<h4>Quel travail ?</h4><div class="bfields">
+<select data-b="cid" aria-label="Matière"><option value="">Matière…</option>${sc.map(c=>`<option value="${esc(c.id)}"${c.id===b.cid?' selected':''}>${esc(c.n)}</option>`).join('')}</select>
+<select data-b="type" aria-label="Type de travail">${[...BTYPES,'Préparation','Revoir'].map(t=>`<option${t===b.type?' selected':''}>${t}</option>`).join('')}</select>
+<input type="date" data-b="due" value="${esc(b.due||todayKey())}" aria-label="Date"></div>
+<input type="text" data-b="t" value="${esc(b.t||'')}" maxlength="120" placeholder="Intitulé, par exemple : les fractions" aria-label="Intitulé du travail">`:''}
+<h4>Quelle méthode as-tu utilisée ?</h4><p class="bhint">Tu peux en choisir plusieurs.</p>
+<div class="bchips" data-b="meth">${METH.map((m,i)=>`<button type="button" class="bchip" data-m="${i}" aria-pressed="${(b.meth||[]).includes(i)}">${esc(m.n)}</button>`).join('')}<button type="button" class="bchip" data-m="-1" aria-pressed="${(b.meth||[]).includes(-1)}">Aucune méthode particulière</button></div>
+<input type="text" data-b="other" value="${esc(b.other||'')}" maxlength="80" placeholder="Autre méthode (facultatif)" aria-label="Autre méthode">
+<h4>Combien de temps as-tu vraiment travaillé ?</h4>
+<p class="bhint">${est?`Prévu : ${mins(est)}`:''}${est&&timer?' · ':''}${timer?`Chronométré avec le minuteur : ${mins(timer)}`:''}${!est&&!timer?'Compte tout le temps passé à préparer ce travail.':''}</p>
+<div class="step"><button type="button" data-st="-5" aria-label="5 minutes de moins">−</button><input data-b="real" inputmode="numeric" value="${real}" aria-label="Temps réel en minutes"><button type="button" data-st="5" aria-label="5 minutes de plus">+</button><span class="unit">min</span></div>
+<h4>Comment ça s’est passé ?</h4>
+<div class="bfeel" data-b="feel">${FEEL.map((f,i)=>`<button type="button" data-f="${i}" aria-pressed="${b.feel===i}"><span aria-hidden="true">${f[0]}</span>${f[1]}</button>`).join('')}</div>
+<h4>Mon résultat</h4>
+<div class="bnote"><input data-b="g" inputmode="decimal" value="${esc(b.g||'')}" aria-label="Note obtenue" placeholder="?"${b.wait||b.nograde?' disabled':''}> / <input data-b="gmax" inputmode="decimal" value="${esc(b.gmax||'20')}" aria-label="Note sur combien"${b.wait||b.nograde?' disabled':''}></div>
+<label class="bopt"><input type="checkbox" data-b="wait"${b.wait?' checked':''}> Je n’ai pas encore ma note</label>
+<label class="bopt"><input type="checkbox" data-b="nograde"${b.nograde?' checked':''}> Ce travail n’est pas noté</label>
+<h4>Ce qui a bien marché</h4>
+<textarea data-b="good" maxlength="400" placeholder="Par exemple : refaire les exercices du cours m’a aidé.">${esc(b.good||'')}</textarea>
+<h4>Ce que je ferai autrement la prochaine fois</h4>
+<textarea data-b="next" maxlength="400" placeholder="Par exemple : commencer à réviser deux jours plus tôt.">${esc(b.next||'')}</textarea>
+<p class="bmsg" data-b="msg" hidden></p>
+<div class="bact"><button type="submit" class="btn main">Enregistrer mon bilan</button><button type="button" class="btn" data-ba="cancel">Annuler</button>${bOpen.startsWith('p:')?'<button type="button" class="btn" data-ba="skip">Pas de bilan pour ce travail</button>':''}</div>
+</form>`}
+function bilCardHead(b){const c=bilCourse(b);return `<p class="bk">${esc(b.type||'Travail')} · ${esc(c.n)}${b.due?` · ${fmtDay(b.due)}`:''}</p><h3>${esc(b.t||'Sans intitulé')}</h3>`}
+function renderBil(){bilBadge();const pend=bilPending(),wait=bil.list.filter(b=>b.wait),done=[...bil.list].sort((a,b)=>(b.due||'')<(a.due||'')?-1:(b.due||'')>(a.due||'')?1:b.at-a.at);
+  let h='';
+  if(bOpen==='free')h+=`<div class="bsec"><h2>Nouveau bilan</h2><div class="bcard">${bilForm({type:'Interro',est:0,timer:0},true)}</div></div>`;
+  // à faire
+  const todo=[...pend.map(k=>({k,key:'p:'+k.id})),...wait.map(b=>({b,key:'e:'+b.id}))];
+  h+=`<div class="bsec"><h2>À compléter</h2>`;
+  if(!todo.length)h+=`<p class="bempty">Rien à compléter. Quand une interro est passée ou qu’un devoir est terminé dans ta liste de tâches, il apparaît ici.</p>`;
+  else h+=`<div class="blist">${todo.map(x=>{if(x.k){const k=x.k,c=courseOf(k.cid),b={tid:k.id,cid:k.cid,cn:k.cn,cc:k.cc,type:k.type,t:k.t,due:k.due,est:k.min,timer:k.prog||0};
+      return `<div class="bcard" style="--c:${esc(c?c.c:(k.cc||'var(--line)'))}">${bilCardHead(b)}${bOpen===x.key?bilForm(b):`<div class="bact"><button type="button" class="btn main" data-bo="${x.key}">Faire mon bilan</button></div>`}</div>`}
+    const b=x.b,c=bilCourse(b);return `<div class="bcard" style="--c:${esc(c.c||'var(--line)')}">${bilCardHead(b)}<div class="btags"><span class="btag wait">Note à ajouter</span></div>${bOpen===x.key?bilForm(b):`<div class="bact"><button type="button" class="btn main" data-bo="${x.key}">Ajouter ma note</button></div>`}</div>`}).join('')}</div>`;
+  h+=`</div>`;
+  // ce que mes bilans m'apprennent
+  h+=`<div class="bsec"><h2>Ce que mes bilans m’apprennent</h2>`;
+  if(!bil.list.length)h+=`<p class="bempty">Fais ton premier bilan : tes résultats s’afficheront ici.</p>`;
+  else{const withT=bil.list.filter(b=>b.est&&b.real),dT=withT.length?withT.reduce((a,b)=>a+(b.real-b.est),0)/withT.length:0;
+    const graded=bil.list.filter(b=>pct(b)!==null),avg=graded.length?graded.reduce((a,b)=>a+pct(b),0)/graded.length:null;
+    const felt=bil.list.filter(b=>b.feel!=null),fAvg=felt.length?felt.reduce((a,b)=>a+b.feel,0)/felt.length:null;
+    const tMsg=!withT.length?'Pas encore assez de données.':Math.abs(dT)<5?'Tu prévois bien ton temps de travail. Bravo !':dT>0?`En moyenne, tu travailles <b>${Math.round(dT)} min de plus</b> que prévu. Prévois un peu plus de temps dans ta liste de tâches.`:`En moyenne, tu travailles <b>${Math.round(-dT)} min de moins</b> que prévu.`;
+    h+=`<div class="bstats">
+<div class="bstat"><h3>Bilans faits</h3><p class="num">${bil.list.length}</p></div>
+<div class="bstat"><h3>Résultat moyen</h3><p class="num">${avg===null?'–':fmtN(avg/5)+' / 20'}</p><p>${graded.length?`Sur ${graded.length} note${graded.length>1?'s':''}`:'Ajoute tes notes pour le voir.'}</p></div>
+<div class="bstat"><h3>Mon ressenti moyen</h3><p class="num">${fAvg===null?'–':FEEL[Math.round(fAvg)][0]+' '+FEEL[Math.round(fAvg)][1]}</p></div>
+<div class="bstat"><h3>Temps prévu et temps réel</h3><p>${tMsg}</p></div></div>`;
+    // par méthode
+    const per=METH.map((m,i)=>{const L=bil.list.filter(b=>(b.meth||[]).includes(i)),G=L.filter(b=>pct(b)!==null),F=L.filter(b=>b.feel!=null);
+      return {i,n:m.n,uses:L.length,ng:G.length,avg:G.length?G.reduce((a,b)=>a+pct(b),0)/G.length:null,feel:F.length?F.reduce((a,b)=>a+b.feel,0)/F.length:null}}).filter(x=>x.uses);
+    if(per.length){per.sort((a,b)=>(b.avg??-1)-(a.avg??-1)||b.uses-a.uses);
+      const best=per.filter(x=>x.ng>=2)[0];
+      if(best)h+=`<div class="bbest"><p>🏆 La méthode qui te réussit le mieux : <b>${esc(best.n)}</b>, avec ${fmtN(best.avg/5)} / 20 en moyenne.</p></div>`;
+      else h+=`<div class="bbest"><p>Continue tes bilans : dès qu’une méthode aura au moins 2 notes, l’application te dira laquelle te réussit le mieux.</p></div>`;
+      h+=`<div class="bmeth">${per.map(x=>`<div class="bmrow"><button type="button" class="n" data-meth="${x.i}">${esc(x.n)}</button><span class="v">${x.uses} fois${x.avg!==null?` · <b>${fmtN(x.avg/5)} / 20</b>`:''}${x.feel!==null?` · ${FEEL[Math.round(x.feel)][0]}`:''}</span>${x.avg!==null?`<span class="bar"><i style="width:${x.avg}%"></i></span>`:''}</div>`).join('')}</div>`}}
+  h+=`</div>`;
+  // bilans faits
+  const fin=done.filter(b=>!b.wait);
+  h+=`<div class="bsec"><h2>Mes bilans</h2>`;
+  if(!fin.length)h+=`<p class="bempty">Aucun bilan terminé pour le moment.</p>`;
+  else h+=`<div class="blist">${fin.map(b=>{const c=bilCourse(b),key='e:'+b.id,p=pct(b);
+    const meth=[...(b.meth||[]).map(i=>i<0?'Aucune méthode particulière':(METH[i]||{}).n).filter(Boolean),...(b.other?[b.other]:[])];
+    return `<div class="bcard" style="--c:${esc(c.c||'var(--line)')}">${bilCardHead(b)}
+${bOpen===key?bilForm(b):`${meth.length?`<div class="btags">${meth.map(m=>`<span class="btag">${esc(m)}</span>`).join('')}</div>`:''}
+<p class="bmeta">${b.real?`<span>⏱ <b>${mins(b.real)}</b>${b.est?` (prévu ${mins(b.est)})`:''}</span>`:''}${p!==null?`<span>Résultat : <b>${esc(b.g)} / ${esc(b.gmax)}</b></span>`:b.nograde?'<span>Pas noté</span>':''}${b.feel!=null?`<span>${FEEL[b.feel][0]} ${FEEL[b.feel][1]}</span>`:''}</p>
+${b.good?`<p class="btxt"><b>Ce qui a bien marché</b>${esc(b.good)}</p>`:''}${b.next?`<p class="btxt"><b>La prochaine fois</b>${esc(b.next)}</p>`:''}
+<div class="bact"><button type="button" class="btn" data-bo="${key}">Modifier</button><button type="button" class="btn warn" data-bdel="${b.id}">Supprimer</button></div>`}</div>`}).join('')}</div>`;
+  h+=`</div>`;
+  $('bbody').innerHTML=h;
+  const f=$('bbody').querySelector('.bform');if(f&&bOpen){const first=f.querySelector('select,.bchip');if(first)first.focus({preventScroll:true});f.scrollIntoView({block:'nearest'})}
+}
+$('bnew').onclick=()=>{bOpen='free';renderBil();const f=$('bbody').querySelector('.bform');if(f)f.closest('.bsec').scrollIntoView({block:'start'})};
+$('bilan').addEventListener('click',e=>{const t=e.target;
+  const o=t.closest('[data-bo]');if(o){bOpen=o.dataset.bo;renderBil();return}
+  const m=t.closest('[data-m]');if(m){const on=m.getAttribute('aria-pressed')!=='true';m.setAttribute('aria-pressed',on);
+    const box=m.parentElement;if(on&&m.dataset.m==='-1')box.querySelectorAll('[data-m]:not([data-m="-1"])').forEach(x=>x.setAttribute('aria-pressed','false'));
+    if(on&&m.dataset.m!=='-1'){const z=box.querySelector('[data-m="-1"]');if(z)z.setAttribute('aria-pressed','false')}return}
+  const fe=t.closest('[data-f]');if(fe&&fe.closest('.bfeel')){fe.parentElement.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===fe&&fe.getAttribute('aria-pressed')!=='true'));return}
+  const st=t.closest('[data-st]');if(st){const i=st.parentElement.querySelector('input');i.value=Math.max(0,Math.min(600,(parseInt(i.value)||0)+Number(st.dataset.st)));return}
+  const a=t.closest('[data-ba]');if(a){if(a.dataset.ba==='skip'){const tid=bOpen.slice(2);if(!bil.skip.includes(tid))bil.skip.push(tid);saveBil()}bOpen=null;renderBil();return}
+  const d=t.closest('[data-bdel]');if(d){if(!confirm('Supprimer ce bilan ?'))return;bil.list=bil.list.filter(b=>b.id!==d.dataset.bdel);saveBil();renderBil();return}
+  const mt=t.closest('[data-meth]');if(mt){mI=Number(mt.dataset.meth);renderMeth();location.hash='methode'}});
+$('bilan').addEventListener('change',e=>{const t=e.target;if(t.dataset.b==='wait'||t.dataset.b==='nograde'){const f=t.closest('form');
+  if(t.checked)f.querySelector(`[data-b="${t.dataset.b==='wait'?'nograde':'wait'}"]`).checked=false;
+  const off=f.querySelector('[data-b=wait]').checked||f.querySelector('[data-b=nograde]').checked;f.querySelectorAll('.bnote input').forEach(i=>i.disabled=off)}});
+$('bilan').addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=n=>{const el=f.querySelector(`[data-b="${n}"]`);return el?(el.type==='checkbox'?el.checked:el.value.trim()):undefined};
+  const msg=f.querySelector('[data-b=msg]'),say=t=>{msg.hidden=false;msg.textContent=t;msg.scrollIntoView({block:'nearest'})};
+  const meth=[...f.querySelectorAll('[data-m][aria-pressed=true]')].map(x=>Number(x.dataset.m)),fb=f.querySelector('.bfeel [aria-pressed=true]');
+  const wait=v('wait'),nograde=v('nograde'),g=v('g'),gmax=v('gmax');
+  if(!meth.length&&!v('other'))return say('Choisis au moins une méthode, ou « Aucune méthode particulière ».');
+  if(!wait&&!nograde){if(num(g)===null)return say('Écris ta note, ou coche « Je n’ai pas encore ma note ».');if(!num(gmax))return say('Écris sur combien est la note (par exemple 20).');if(num(g)>num(gmax))return say('La note ne peut pas être plus grande que le total.')}
+  const data={meth,other:v('other'),real:Math.max(0,parseInt(v('real'))||0),feel:fb?Number(fb.dataset.f):null,g:wait||nograde?'':g,gmax:gmax||'20',wait,nograde,good:v('good'),next:v('next')};
+  if(bOpen==='free'){if(!v('t'))return say('Écris l’intitulé du travail.');const c=courseOf(v('cid'));
+    bil.list.push({id:'b'+Date.now().toString(36),tid:null,cid:v('cid'),cn:c?c.n:'',cc:c?c.c:'',type:v('type'),t:v('t'),due:v('due'),est:0,timer:0,at:Date.now(),...data})}
+  else if(bOpen.startsWith('p:')){const k=tasks.find(x=>x.id===bOpen.slice(2));if(!k){bOpen=null;renderBil();return}
+    bil.list.push({id:'b'+Date.now().toString(36),tid:k.id,cid:k.cid,cn:k.cn,cc:k.cc,type:k.type,t:k.t,due:k.due||todayKey(),est:k.min||0,timer:k.prog||0,at:Date.now(),...data})}
+  else{const b=bil.list.find(x=>x.id===bOpen.slice(2));if(b)Object.assign(b,data)}
+  bOpen=null;saveBil();renderBil();window.scrollTo({top:0,behavior:'smooth'})});
+bilBadge();
+
 /* --- accueil --- */
 function renderHome(){
   const now=new Date(),h=now.getHours();
@@ -1768,6 +1959,7 @@ function renderHome(){
    <div class="dc"><h2>${ic('etude')}Mon travail du jour</h2>${work}<button type="button" class="btn" data-hgo="etude-day">Voir mon travail du jour</button></div>
    <div class="dc"><h2>${ic('todo')}À faire bientôt</h2>${soon}<button type="button" class="btn" data-hgo="todo-add">+ Ajouter une tâche</button></div>
    <div class="dc"><h2>${ic('sac')}Pour demain</h2>${tomo}<button type="button" class="btn" data-hgo="sac">Préparer mon sac</button></div>
+   ${(()=>{const n=bilPending().length,w=bil.list.filter(b=>b.wait).length;return n||w?`<div class="dc"><h2>${ic('bilan')}Mes bilans</h2><p class="big">${n+w} <small>à compléter</small></p><p>${n?`${n} interro${n>1?'s ou devoirs':' ou devoir'} à faire le bilan`:''}${n&&w?' · ':''}${w?`${w} note${w>1?'s':''} à ajouter`:''}</p><button type="button" class="btn" data-hgo="bilan">Faire mes bilans</button></div>`:''})()}
    <div class="dc"><h2>${ic('methode')}La méthode du jour</h2><p class="big" style="font-size:22px">${esc(mm.n)}</p><p>${esc(mm.steps[0])}</p><button type="button" class="btn" data-hgo="meth-${mi}">Découvrir la méthode</button></div>`;
 }
 $('accueil').addEventListener('click',e=>{const b=e.target.closest('[data-hgo]');if(!b)return;const g=b.dataset.hgo;
@@ -1781,6 +1973,7 @@ const SDEF=[
  {k:'min',n:'Minutes de travail',u:'min',ic:'minuteur',v:()=>Math.floor((stats.studyMs||0)/60000)},
  {k:'tasks',n:'Tâches réalisées',u:'tâches',ic:'todo',v:()=>tasks.filter(k=>k.done).length+(stats.archived||0)},
  {k:'sess',n:'Séances de minuteur terminées',u:'séances',ic:'minuteur',v:()=>stats.sessions||0},
+ {k:'bil',n:'Bilans faits',u:'bilans',ic:'bilan',v:()=>bil.list.length},
  {k:'fin',n:'Journées de travail clôturées',u:'journées',ic:'fin-journee',v:()=>(stats.finDays||[]).length}];
 function checkBadges(){}
 function renderSucc(){
@@ -1793,7 +1986,7 @@ function renderSucc(){
 /* --- onglets --- */
 const TABS=[...document.querySelectorAll('.tab')];
 const ids=TABS.map(t=>t.getAttribute('aria-controls'));
-function show(id){if(!ids.includes(id))id='accueil';TABS.forEach(t=>{const c=t.getAttribute('aria-controls'),on=c===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;$(c).hidden=!on});if(id==='todo')renderTForm();if(id==='sac')renderBag();if(id==='fin-journee')renderFin();if(id==='premiere-connexion')renderPc();if(id==='tutoriel')renderTuto();if(id==='accueil')renderHome();if(id==='succes')renderSucc();if(id==='methode')renderMeth();if(id==='etude'){renderStudy();if(!$('vDay').hidden)renderDay()}}
+function show(id){if(!ids.includes(id))id='accueil';TABS.forEach(t=>{const c=t.getAttribute('aria-controls'),on=c===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;$(c).hidden=!on});if(id==='todo')renderTForm();if(id==='bilan')renderBil();bilBadge();if(id==='sac')renderBag();if(id==='fin-journee')renderFin();if(id==='premiere-connexion')renderPc();if(id==='tutoriel')renderTuto();if(id==='accueil')renderHome();if(id==='succes')renderSucc();if(id==='methode')renderMeth();if(id==='etude'){renderStudy();if(!$('vDay').hidden)renderDay()}}
 TABS.forEach(t=>t.addEventListener('click',()=>{const id=t.getAttribute('aria-controls');if(location.hash!=='#'+id)location.hash=id;else show(id)}));
 document.querySelector('nav').addEventListener('keydown',e=>{const i=TABS.indexOf(document.activeElement);if(i<0)return;let j=null;
   if(e.key==='ArrowDown')j=(i+1)%TABS.length;else if(e.key==='ArrowUp')j=(i-1+TABS.length)%TABS.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=TABS.length-1;
