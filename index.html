@@ -825,6 +825,10 @@ main{container-type:inline-size}
 <section class="band" id="parametres" role="tabpanel" aria-labelledby="tab-parametres" hidden>
 <style>
 /* --- Paramètres d’affichage --- */
+.ttsbtn{position:fixed;z-index:60;right:16px;bottom:16px;min-height:52px;padding:0 20px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:700;box-shadow:0 4px 16px rgb(0 0 0/.25)}
+.ttsbtn[aria-pressed=true]{background:var(--work);color:#fff}
+body.tts-on main{padding-bottom:80px}
+@media(max-width:600px){body.tts-on main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}.ttsbtn{bottom:calc(88px + env(safe-area-inset-bottom));right:10px;min-height:46px;padding:0 16px}}
 .prgrid{display:grid;gap:16px;max-width:900px}
 .prcard{background:var(--card);border-radius:20px;padding:18px 20px;display:grid;gap:12px}
 .prcard h2{font-size:calc(20px*var(--fs,1))}
@@ -1150,14 +1154,17 @@ function paint(){
 /* --- moteur --- */
 let lastTick=0,lastSave=0;
 function track(){const now=Date.now();if(running&&lastTick&&!isPause(SQ[idx].k)){const dms=Math.min(65000,Math.max(0,now-lastTick));stats.studyMs=(stats.studyMs||0)+dms;const dk=dkey(new Date());stats.dayMs=stats.dayMs||{};stats.dayMs[dk]=(stats.dayMs[dk]||0)+dms;const dks=Object.keys(stats.dayMs).sort();while(dks.length>60)delete stats.dayMs[dks.shift()];if(now-lastSave>15000){lastSave=now;saveStats();checkBadges()}}lastTick=now}
-function loop(){if(!running)return;track();left=endAt-Date.now();if(left<=0){chime();
-  if(!isPause(SQ[idx].k)){running=false;clearInterval(tick);left=0;waitEnd=true;render()}else next(true)}else paint()}
+let sayFlag='';
+function loop(){if(!running)return;track();left=endAt-Date.now();
+  const lm=Math.ceil(left/60000),fk=idx+':'+lm;if((lm===5&&SQ[idx].min>=10||lm===1)&&left>0&&sayFlag!==fk&&left<=lm*60000-1000){sayFlag=fk;window.mtSay&&window.mtSay(lm===1?'Plus qu’une minute.':'Plus que 5 minutes.','timer')}
+  if(left<=0){chime();
+  if(!isPause(SQ[idx].k)){running=false;clearInterval(tick);left=0;waitEnd=true;render();window.mtSay&&window.mtSay(`${SQ[idx].lab} terminé. ${idx<SQ.length-1?`Appuie sur le bouton pour passer à la suite : ${SQ[idx+1].lab}, ${SQ[idx+1].min} minutes.`:'Bravo, c’est la fin de la séance.'}`,'timer')}else next(true)}else paint()}
 function start(){pausedForMeth=false;lastTick=Date.now();running=true;started=true;endAt=Date.now()+left;clearInterval(tick);tick=setInterval(loop,200);render()}
 function stop(){track();saveStats();lastTick=0;running=false;clearInterval(tick);left=Math.max(0,endAt-Date.now());render()}
 function next(auto){
   waitEnd=false;
-  if(idx>=SQ.length-1){running=false;clearInterval(tick);finished=true;stats.sessions=(stats.sessions||0)+1;saveStats();checkBadges();render();return}
-  idx++;total=left=SQ[idx].min*60000;tipI=-1;
+  if(idx>=SQ.length-1){running=false;clearInterval(tick);finished=true;stats.sessions=(stats.sessions||0)+1;saveStats();checkBadges();render();window.mtSay&&window.mtSay('Bravo, la séance est terminée !','timer');return}
+  idx++;total=left=SQ[idx].min*60000;tipI=-1;window.mtSay&&window.mtSay(`${SQ[idx].lab}, ${SQ[idx].min} minutes.${isPause(SQ[idx].k)?' Fais une vraie pause.':''}`,'timer');
   if(running||auto){endAt=Date.now()+left;render()}else render();
 }
 $('go').onclick=()=>{unlock();if(waitEnd){waitEnd=false;if(idx>=SQ.length-1){next(false);return}next(false);start();return}running?stop():start()};
@@ -2226,10 +2233,47 @@ $('accueil').addEventListener('click',e=>{const b=e.target.closest('[data-hgo]')
   else location.hash=g});
 
 /* --- paramètres d'affichage --- */
-let prefs={ff:'lexend',fs:1,lh:0,ls:0};
-try{const v=JSON.parse(localStorage.getItem('mt-prefs')||'null');if(v)prefs={...prefs,...v}}catch(e){}
+const TTS0={on:false,touch:true,tabs:true,timer:true,rate:1,voice:''};
+let prefs={ff:'lexend',fs:1,lh:0,ls:0,tts:{...TTS0}};
+try{const v=JSON.parse(localStorage.getItem('mt-prefs')||'null');if(v)prefs={...prefs,...v,tts:{...TTS0,...(v.tts||{})}}}catch(e){}
 const savePrefs=()=>{const t=JSON.stringify(prefs);try{localStorage.setItem('mt-prefs',t)}catch(e){}try{window.localStorage.setItem('mt-prefs',t)}catch(e){}};
 window.mtApplyPrefs(prefs);try{window.localStorage.setItem('mt-prefs',JSON.stringify(prefs))}catch(e){}
+/* --- lecture à voix haute --- */
+const synth=window.speechSynthesis||null;let frVoices=[],readTok=0,reading=false;
+function loadVoices(){if(!synth)return;frVoices=synth.getVoices().filter(v=>/^fr/i.test(v.lang))}
+if(synth){loadVoices();synth.addEventListener?synth.addEventListener('voiceschanged',()=>{loadVoices();if(!$('parametres').hidden)renderPrefs()}):0}
+function utter(t,tok,onend){const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';
+  const v=frVoices.find(v=>v.voiceURI===prefs.tts.voice)||frVoices.find(v=>/fr[-_]FR/i.test(v.lang))||frVoices[0];if(v)u.voice=v;u.rate=prefs.tts.rate||1;
+  u.onend=u.onerror=()=>{if(tok===readTok&&onend)onend()};synth.speak(u)}
+function sayNow(text){if(!synth||!prefs.tts.on||!text)return;readTok++;reading=false;updReadBtn();synth.cancel();utter(String(text).replace(/\s+/g,' ').trim().slice(0,600),readTok)}
+window.mtSay=(text,kind)=>{if(!prefs.tts.on||(kind&&!prefs.tts[kind]))return;sayNow(text)};
+function readPage(){const panel=document.querySelector('main [role=tabpanel]:not([hidden])');if(!panel)return;
+  const lines=[];panel.innerText.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(l=>{if(l!==lines[lines.length-1])lines.push(l)});
+  readTok++;const tok=readTok;synth.cancel();reading=true;updReadBtn();
+  const step=()=>{if(tok!==readTok)return;const l=lines.shift();if(!l){reading=false;updReadBtn();return}utter(l,tok,step)};step()}
+const readBtn=document.createElement('button');readBtn.type='button';readBtn.className='ttsbtn';readBtn.hidden=true;document.body.appendChild(readBtn);
+function updReadBtn(){readBtn.hidden=!synth||!prefs.tts.on;document.body.classList.toggle('tts-on',!readBtn.hidden);readBtn.textContent=reading?'⏹ Arrêter la lecture':'🔊 Lire la page';readBtn.setAttribute('aria-pressed',reading)}
+readBtn.onclick=e=>{e.stopPropagation();if(reading){readTok++;reading=false;synth.cancel();updReadBtn()}else readPage()};
+updReadBtn();
+/* Ce que dit un bouton, un champ ou un texte */
+const textOf=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode()){const t=n.textContent.trim();if(t&&!n.parentElement.closest('[aria-hidden=true],svg'))out.push(t)}return out.join(' ')};
+function describe(el){const fld=el.closest('input,select,textarea');
+  if(fld){const lab=(fld.labels&&fld.labels[0]?fld.labels[0].innerText:'')||fld.getAttribute('aria-label')||fld.placeholder||'';
+    if(fld.type==='checkbox'||fld.type==='radio')return `${lab}, ${fld.checked?'coché':'pas coché'}`;
+    if(fld.tagName==='SELECT')return `${lab} : ${fld.selectedOptions[0]?fld.selectedOptions[0].text:''}`;
+    if(fld.type==='range')return `${lab} : ${fld.value}`;
+    return `${lab}${fld.value?' : '+fld.value:', vide'}`}
+  const b=el.closest('button,a,[role=tab],label,.chunk');
+  if(b){let t=b.getAttribute('aria-label')||textOf(b);if(b.getAttribute('aria-pressed')==='true'&&!/choisi/i.test(t))t+=', choisi';return t}
+  const tx=el.closest('h1,h2,h3,h4,p,li,.xs,.xex,.btag,.bk,.dc,.bcard,.card,.it,.xday,.srow,.trow,.course,.cat');
+  return tx?tx.innerText:(el.innerText||'').slice(0,300)}
+document.addEventListener('click',e=>{if(!prefs.tts.on||!prefs.tts.touch||e.target.closest('.ttsbtn,[data-tts],#ttstest'))return;
+  if(e.target.closest('[role=tab]')&&prefs.tts.tabs)return;
+  const t=e.target;setTimeout(()=>sayNow(describe(t)),30)},true);
+document.addEventListener('focusin',e=>{if(!prefs.tts.on||!prefs.tts.touch)return;const t=e.target;try{if(!t.matches(':focus-visible'))return}catch(x){return}
+  if(t.matches('[role=tab]')&&prefs.tts.tabs)return;sayNow(describe(t))});
+addEventListener('hashchange',()=>{if(!prefs.tts.on||!prefs.tts.tabs)return;const tb=document.querySelector(`#tab-${CSS.escape(location.hash.slice(1)||'accueil')} .lbl`);
+  if(tb)setTimeout(()=>sayNow('Onglet '+tb.childNodes[0].textContent),40)});
 function renderPrefs(){const P=window.MT_PREFS;
   const opt=(k,i,label,sub,style)=>`<button type="button" data-pk="${k}" data-pv="${i}" aria-pressed="${String(prefs[k])===String(i)}"${style?` style="${style}"`:''}>${label}${sub?`<small>${sub}</small>`:''}</button>`;
   $('prgrid').innerHTML=`
@@ -2238,10 +2282,31 @@ function renderPrefs(){const P=window.MT_PREFS;
 <div class="prcard"><h2>Espacement des lignes</h2><div class="propts">${P.lh.map((f,i)=>opt('lh',i,f[1],i?`Lignes ${i===1?'un peu':'beaucoup'} plus écartées`:'Comme à l’origine')).join('')}</div></div>
 <div class="prcard"><h2>Espacement des lettres</h2><div class="propts">${P.ls.map((f,i)=>opt('ls',i,`<span class="aa" style="letter-spacing:${f[0]}">abc</span>${f[1]}`,'')).join('')}</div></div>
 <div class="prcard"><h2>Aperçu</h2><div class="prprev"><p><b>Méthode de la page blanche.</b> Après avoir étudié ta leçon, tu fermes ton cours et tu écris sur une feuille blanche tout ce dont tu te souviens.</p><p>Ensuite, tu compares avec ton cours et tu complètes dans une autre couleur.</p></div></div>
+${ttsCard()}
 <div class="pract"><button type="button" class="btn" id="preset">Revenir aux réglages d’origine</button><p class="prok" id="prok" aria-live="polite"></p></div>`}
+function ttsCard(){const T=prefs.tts;
+  if(!synth)return `<div class="prcard"><h2>Lecture à voix haute</h2><p class="bhint">Ce navigateur ne permet pas la lecture à voix haute. Essaie avec Chrome, Edge, Safari ou Firefox.</p></div>`;
+  const o=(k,v,label,sub)=>`<button type="button" data-tts="${k}" data-tv="${v}" aria-pressed="${String(T[k])===String(v)}">${label}${sub?`<small>${sub}</small>`:''}</button>`;
+  const ck=(k,label)=>`<label class="xopt"><input type="checkbox" data-ttsc="${k}"${T[k]?' checked':''}> ${label}</label>`;
+  return `<div class="prcard"><h2>🔊 Lecture à voix haute</h2><p class="bhint">L’application lit les textes et les boutons à voix haute, pour les élèves qui voient mal ou qui préfèrent écouter.</p>
+<div class="propts">${o('on','false','Désactivée','')}${o('on','true','Activée','')}</div>
+${T.on?`<h3 style="font-size:calc(17px*var(--fs,1));margin-top:4px">Ce que l’application lit</h3>
+<div>${ck('touch','Le bouton ou le texte que je touche')}${ck('tabs','Le nom de l’onglet que j’ouvre')}${ck('timer','Les étapes du minuteur (travail, pause, temps restant)')}</div>
+<h3 style="font-size:calc(17px*var(--fs,1))">Vitesse de la voix</h3>
+<div class="propts">${o('rate','0.8','Lente','')}${o('rate','1','Normale','')}${o('rate','1.25','Rapide','')}</div>
+${frVoices.length>1?`<label class="xl" style="display:grid;gap:4px;font-weight:700">Voix<select id="ttsvoice" style="font:inherit;min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"><option value="">Automatique</option>${frVoices.map(v=>`<option value="${esc(v.voiceURI)}"${v.voiceURI===T.voice?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label>`:''}
+<div class="pract"><button type="button" class="btn" id="ttstest">🔊 Écouter un exemple</button></div>
+<p class="bhint">Pour écouter toute la page, touche le bouton « 🔊 Lire la page » en bas à droite de l’écran. Les élèves aveugles peuvent aussi utiliser le lecteur d’écran de leur appareil (VoiceOver, TalkBack ou NVDA).</p>`:''}</div>`}
+$('parametres').addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.ttsc){prefs.tts[t.dataset.ttsc]=t.checked;savePrefs()}
+  else if(t.id==='ttsvoice'){prefs.tts.voice=t.value;savePrefs();sayNow('Voici cette voix.')}});
 $('parametres').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');
+  const tb=e.target.closest('[data-tts]');
+  if(tb){const k=tb.dataset.tts;prefs.tts[k]=k==='on'?tb.dataset.tv==='true':Number(tb.dataset.tv);savePrefs();renderPrefs();updReadBtn();
+    if(k==='on')prefs.tts.on?sayNow('La lecture à voix haute est activée.'):synth&&synth.cancel();else sayNow('Voici la nouvelle vitesse de la voix.');return}
+  if(e.target.closest('#ttstest')){sayNow('Bonjour ! Je lis les textes et les boutons de ton application Ma méthode de travail.');return}
   if(b){const k=b.dataset.pk;prefs[k]=k==='ff'?b.dataset.pv:Number(b.dataset.pv)}
-  else if(e.target.closest('#preset'))prefs={ff:'lexend',fs:1,lh:0,ls:0};
+  else if(e.target.closest('#preset'))prefs={ff:'lexend',fs:1,lh:0,ls:0,tts:prefs.tts};
   else return;
   window.mtApplyPrefs(prefs);savePrefs();renderPrefs();$('prok').textContent='C’est enregistré.';
   if(tour)tPlace()});
