@@ -220,11 +220,14 @@ main{container-type:inline-size}
 <div id="minuteur" role="tabpanel" aria-labelledby="tab-minuteur">
 <section class="band"><div class="wrap timer">
   <div class="dialbox">
-    <h1 class="phase" id="phase">Travail 1<small id="sub">On commence ? Appuie sur Démarrer.</small></h1>
+    <button type="button" class="fexit" id="fexit" hidden aria-label="Quitter le mode focus absolu" title="Quitter le mode focus absolu">×</button>
+            <h1 class="phase" id="phase">Travail 1<small id="sub">On commence ? Appuie sur Démarrer.</small></h1>
+    <p class="fnote" id="fnote" hidden></p>
     <svg id="dial" viewBox="0 0 400 400" role="img" aria-label="Minuteur visuel"></svg>
     <div class="clock" id="clock" aria-live="off">25:00</div>
     <div class="ctrls">
       <button class="btn main" id="go">Démarrer</button>
+      <button class="btn fdone" id="fdone" type="button" hidden>✓ Tâche faite</button>
       <button class="btn more" id="more" hidden>Plus de temps ? +5 min</button>
       <button class="btn" id="skip">Étape suivante</button>
       <button class="btn" id="reset">Recommencer</button>
@@ -296,6 +299,8 @@ main{container-type:inline-size}
         <label for="nzvol">Volume</label><input type="range" id="nzvol" min="0" max="100" step="5">
         <button type="button" class="btn" id="nzprev" aria-pressed="false">Écouter</button>
       </div>
+      <label class="opt"><input type="checkbox" id="focusopt"> <b>Focus absolu</b></label>
+      <p class="fhint">Quand le minuteur démarre, l’écran se vide : il ne reste que le minuteur, ta tâche et les boutons « Pause » et « Tâche faite ». Les onglets et tout le reste disparaissent pour t’aider à rester concentré. Pour sortir, touche la petite croix en haut à droite.</p>
     </div>
   </div>
 </div></section>
@@ -824,6 +829,20 @@ main{container-type:inline-size}
 </section>
 <section class="band" id="parametres" role="tabpanel" aria-labelledby="tab-parametres" hidden>
 <style>
+/* --- Mode « focus absolu » --- */
+.fhint{margin:2px 0 0 32px;font-size:calc(14px*var(--fs,1));color:var(--soft)}
+.fexit{position:fixed;top:14px;right:14px;z-index:80;width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--bg);color:var(--soft);font-size:28px;line-height:1;display:grid;place-items:center;padding:0 0 3px}
+.fexit:hover{color:var(--ink);border-color:var(--soft)}
+.btn.fdone{background:#2e9e5b;border-color:#2e9e5b;color:#fff;font-weight:700;min-width:160px;text-align:center}
+.fnote{margin:-6px 0 0;text-align:center;font-weight:500;font-size:calc(19px*var(--fs,1));max-width:30ch}
+body.focusmode aside,body.focusmode .side,body.focusmode #strip,body.focusmode #skip,body.focusmode #reset,body.focusmode #full,body.focusmode .ttsbtn,body.focusmode main>:not(#minuteur){display:none!important}
+body.focusmode .app{display:block}
+body.focusmode main{padding:0!important}
+body.focusmode #minuteur>.band{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:60px 16px 20px}
+body.focusmode .timer{grid-template-columns:minmax(0,1fr)!important;width:min(100%,560px)}
+body.focusmode #dial{width:min(100%,clamp(170px,calc(100dvh - 380px),440px))}
+body.focusmode .dialbox:has(#fnote:not([hidden])) #dial{width:min(100%,clamp(150px,calc(100dvh - 450px),420px))}
+body.focusmode .dialbox{gap:14px}
 /* --- Paramètres d’affichage --- */
 .ttsbtn{position:fixed;z-index:60;right:16px;bottom:16px;min-height:52px;padding:0 20px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:700;box-shadow:0 4px 16px rgb(0 0 0/.25)}
 .ttsbtn[aria-pressed=true]{background:var(--work);color:#fff}
@@ -1137,6 +1156,8 @@ function render(){
   $('sub').textContent=finished?'Excellent travail !':waitEnd?'Temps écoulé ! Tu as besoin de plus de temps ?':!started?'On commence ? Appuie sur Démarrer.':running?(p?'C\'est la pause : profites-en.':'Concentre-toi sur ta tâche.'):'En pause. Appuie sur Reprendre.';
   $('go').textContent=finished?'Terminé':waitEnd?(idx>=SQ.length-1?'Terminer la séance':'Commencer la pause'):running?'Mettre en pause':started?'Reprendre':'Démarrer';
   $('more').hidden=!waitEnd;
+  if(typeof focusOn!=='undefined'){const ph=SQ[idx];$('fdone').hidden=!focusOn||finished||p||waitEnd;
+    $('fnote').hidden=!focusOn||finished||p||!ph.note;if(ph.note)$('fnote').textContent=`${ph.note[0]} · ${ph.note[1]}`}
   $('go').disabled=finished;$('skip').disabled=finished;
   $('hint').textContent=started&&!finished?'Séance en cours : les changements s\'appliquent aux étapes suivantes.':'Choisis un mode ou règle chaque étape (en minutes).';
   renderStrip();renderCtx();paint();if(typeof ambSync==='function')ambSync();
@@ -1159,7 +1180,7 @@ function loop(){if(!running)return;track();left=endAt-Date.now();
   const lm=Math.ceil(left/60000),fk=idx+':'+lm;if((lm===5&&SQ[idx].min>=10||lm===1)&&left>0&&sayFlag!==fk&&left<=lm*60000-1000){sayFlag=fk;window.mtSay&&window.mtSay(lm===1?'Plus qu’une minute.':'Plus que 5 minutes.','timer')}
   if(left<=0){chime();
   if(!isPause(SQ[idx].k)){running=false;clearInterval(tick);left=0;waitEnd=true;render();window.mtSay&&window.mtSay(`${SQ[idx].lab} terminé. ${idx<SQ.length-1?`Appuie sur le bouton pour passer à la suite : ${SQ[idx+1].lab}, ${SQ[idx+1].min} minutes.`:'Bravo, c’est la fin de la séance.'}`,'timer')}else next(true)}else paint()}
-function start(){pausedForMeth=false;lastTick=Date.now();running=true;started=true;endAt=Date.now()+left;clearInterval(tick);tick=setInterval(loop,200);render()}
+function start(){const first=!started;pausedForMeth=false;lastTick=Date.now();running=true;started=true;endAt=Date.now()+left;clearInterval(tick);tick=setInterval(loop,200);render();if(first&&focusPref&&!focusOn)setFocus(true)}
 function stop(){track();saveStats();lastTick=0;running=false;clearInterval(tick);left=Math.max(0,endAt-Date.now());render()}
 function next(auto){
   waitEnd=false;
@@ -1186,6 +1207,22 @@ function afterTaskDone(){const rm=new Set();
   next(false);start()}
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){$('full').disabled=true;$('full').textContent='Plein écran indisponible'}};
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!$('minuteur').hidden&&!/INPUT|BUTTON/.test(e.target.tagName)){e.preventDefault();$('go').click()}});
+
+/* --- mode « focus absolu » --- */
+var focusPref=false,focusOn=false;try{focusPref=localStorage.getItem('mt-focus')==='1'}catch(e){}
+$('focusopt').checked=focusPref;
+$('focusopt').onchange=e=>{focusPref=e.target.checked;try{localStorage.setItem('mt-focus',focusPref?'1':'0')}catch(x){}if(focusPref&&running)setFocus(true)};
+function setFocus(on){if(focusOn===on)return;focusOn=on;document.body.classList.toggle('focusmode',on);$('fexit').hidden=!on;
+  if(on){if(location.hash!=='#minuteur')location.hash='minuteur';window.scrollTo(0,0);window.mtSay&&window.mtSay('Mode focus absolu. Pour en sortir, touche la croix en haut à droite.','timer')}
+  else $('go').focus({preventScroll:true});
+  render()}
+$('fexit').onclick=()=>setFocus(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusOn)setFocus(false)});
+addEventListener('hashchange',()=>{if(focusOn&&location.hash!=='#minuteur')setFocus(false)});
+$('fdone').onclick=()=>{unlock();const ph=SQ[idx];if(!ph||isPause(ph.k)||finished)return;
+  window.mtSay&&window.mtSay('Tâche faite, bravo !','timer');
+  if(ph.ch&&ph.ch.length){ph.ch.forEach(en=>{if(!en.done&&!en.c.logged){logPart(en.c,en.m);en.done=true}});renderTasks();if(!$('vDay').hidden)renderDay();afterTaskDone()}
+  else{waitEnd=false;next(false);if(!finished)start()}};
 
 /* --- bruits d'ambiance --- */
 const NOISES=[['pluie','Pluie'],['biblio','Bibliothèque'],['vagues','Vagues'],['vent','Vent'],['feu','Feu de cheminée'],['blanc','Bruit blanc'],['rose','Bruit rose (plus doux)'],['brun','Bruit brun (grave)']];
