@@ -1815,7 +1815,7 @@ document.addEventListener('keydown',e=>{if(!tour)return;if(e.key==='Escape')tour
 /* --- mes bilans : suivi après une interro ou un devoir --- */
 const FEEL=[['😣','Difficile'],['😐','Moyen'],['🙂','Bien'],['😄','Très bien']];
 const BTYPES=['Interro','Devoir'];
-let bil={list:[],skip:[]},bOpen=null;
+let bil={list:[],skip:[]},bOpen=null,bSrc='';
 try{const v=JSON.parse(localStorage.getItem('mt-bilan')||'null');if(v&&Array.isArray(v.list))bil={skip:[],...v}}catch(e){}
 const saveBil=()=>{try{localStorage.setItem('mt-bilan',JSON.stringify(bil))}catch(e){}};
 const todayKey=()=>dkey(new Date());
@@ -1826,17 +1826,24 @@ const fmtN=n=>String(Math.round(n*10)/10).replace('.',',');
 /* Tâches qui attendent un bilan : interro passée (ou faite), devoir terminé (ou date passée) */
 function bilPending(){const tk=todayKey();return tasks.filter(k=>BTYPES.includes(k.type)&&k.t&&!bil.skip.includes(k.id)&&!bil.list.some(b=>b.tid===k.id)
   &&(k.type==='Interro'?(k.due?k.due<=tk:k.done):(k.done||(k.due&&k.due<tk))))}
+/* Interros et devoirs déjà passés (ou terminés) de la liste de tâches, sans bilan */
+function bilPast(){const tk=todayKey();return tasks.filter(k=>BTYPES.includes(k.type)&&k.t&&!bil.list.some(b=>b.tid===k.id)&&(k.done||(k.due&&k.due<=tk)))
+  .sort((a,b)=>(b.due||'')<(a.due||'')?-1:(b.due||'')>(a.due||'')?1:0)}
+const taskBil=k=>({tid:k.id,cid:k.cid,cn:k.cn,cc:k.cc,type:k.type,t:k.t,due:k.due,est:k.min||0,timer:k.prog||0});
 function bilBadge(){const n=bilPending().length;$('tabbil').textContent=n?String(n):''}
 function bilCourse(b){const c=courseOf(b.cid);return {n:c?c.n:(b.cn||'Sans matière'),c:c?c.c:(b.cc||'')}}
 function bilForm(b,free){const sc=schoolCourses(),est=b.est||0,timer=b.timer||0;
   const real=b.real||timer||est||30;
   return `<form class="bform" data-form="${esc(bOpen)}">
-${free?`<h4>Quel travail ?</h4><div class="bfields">
+${free?`<h4>Quel travail ?</h4><p class="bhint">Choisis une interro ou un devoir de ta liste de tâches.</p>
+<select data-b="src" aria-label="Interro ou devoir"><option value="">Choisis dans la liste…</option>${bilPast().map(k=>{const c=courseOf(k.cid);return `<option value="${esc(k.id)}"${k.id===bSrc?' selected':''}>${esc(k.type)} · ${esc(c?c.n:(k.cn||'Sans matière'))} · ${esc(k.t)}${k.due?` (${fmtDay(k.due)})`:''}</option>`}).join('')}<option value="__other"${bSrc==='__other'?' selected':''}>Autre travail (pas dans ma liste)</option></select>
+${!bilPast().length?'<p class="bhint">Aucune interro ni aucun devoir passé dans ta liste : choisis « Autre travail ».</p>':''}`:''}
+${free&&bSrc==='__other'?`<div class="bfields">
 <select data-b="cid" aria-label="Matière"><option value="">Matière…</option>${sc.map(c=>`<option value="${esc(c.id)}"${c.id===b.cid?' selected':''}>${esc(c.n)}</option>`).join('')}</select>
 <select data-b="type" aria-label="Type de travail">${[...BTYPES,'Préparation','Revoir'].map(t=>`<option${t===b.type?' selected':''}>${t}</option>`).join('')}</select>
 <input type="date" data-b="due" value="${esc(b.due||todayKey())}" aria-label="Date"></div>
 <input type="text" data-b="t" value="${esc(b.t||'')}" maxlength="120" placeholder="Intitulé, par exemple : les fractions" aria-label="Intitulé du travail">`:''}
-<h4>Quelle méthode as-tu utilisée ?</h4><p class="bhint">Tu peux en choisir plusieurs.</p>
+${free&&!bSrc?'':`<h4>Quelle méthode as-tu utilisée ?</h4><p class="bhint">Tu peux en choisir plusieurs.</p>
 <div class="bchips" data-b="meth">${METH.map((m,i)=>`<button type="button" class="bchip" data-m="${i}" aria-pressed="${(b.meth||[]).includes(i)}">${esc(m.n)}</button>`).join('')}<button type="button" class="bchip" data-m="-1" aria-pressed="${(b.meth||[]).includes(-1)}">Aucune méthode particulière</button></div>
 <input type="text" data-b="other" value="${esc(b.other||'')}" maxlength="80" placeholder="Autre méthode (facultatif)" aria-label="Autre méthode">
 <h4>Combien de temps as-tu vraiment travaillé ?</h4>
@@ -1853,12 +1860,14 @@ ${free?`<h4>Quel travail ?</h4><div class="bfields">
 <h4>Ce que je ferai autrement la prochaine fois</h4>
 <textarea data-b="next" maxlength="400" placeholder="Par exemple : commencer à réviser deux jours plus tôt.">${esc(b.next||'')}</textarea>
 <p class="bmsg" data-b="msg" hidden></p>
-<div class="bact"><button type="submit" class="btn main">Enregistrer mon bilan</button><button type="button" class="btn" data-ba="cancel">Annuler</button>${bOpen.startsWith('p:')?'<button type="button" class="btn" data-ba="skip">Pas de bilan pour ce travail</button>':''}</div>
+<div class="bact"><button type="submit" class="btn main">Enregistrer mon bilan</button><button type="button" class="btn" data-ba="cancel">Annuler</button>${bOpen.startsWith('p:')?'<button type="button" class="btn" data-ba="skip">Pas de bilan pour ce travail</button>':''}</div>`}
+${free&&!bSrc?'<div class="bact"><button type="button" class="btn" data-ba="cancel">Annuler</button></div>':''}
 </form>`}
 function bilCardHead(b){const c=bilCourse(b);return `<p class="bk">${esc(b.type||'Travail')} · ${esc(c.n)}${b.due?` · ${fmtDay(b.due)}`:''}</p><h3>${esc(b.t||'Sans intitulé')}</h3>`}
 function renderBil(){bilBadge();const pend=bilPending(),wait=bil.list.filter(b=>b.wait),done=[...bil.list].sort((a,b)=>(b.due||'')<(a.due||'')?-1:(b.due||'')>(a.due||'')?1:b.at-a.at);
   let h='';
-  if(bOpen==='free')h+=`<div class="bsec"><h2>Nouveau bilan</h2><div class="bcard">${bilForm({type:'Interro',est:0,timer:0},true)}</div></div>`;
+  if(bOpen==='free'){const k=tasks.find(x=>x.id===bSrc),c=k&&courseOf(k.cid);
+  h+=`<div class="bsec"><h2>Nouveau bilan</h2><div class="bcard"${k?` style="--c:${esc(c?c.c:(k.cc||'var(--line)'))}"`:''}>${bilForm(k?taskBil(k):{type:'Interro',est:0,timer:0},true)}</div></div>`}
   // à faire
   const todo=[...pend.map(k=>({k,key:'p:'+k.id})),...wait.map(b=>({b,key:'e:'+b.id}))];
   h+=`<div class="bsec"><h2>À compléter</h2>`;
@@ -1901,9 +1910,9 @@ ${b.good?`<p class="btxt"><b>Ce qui a bien marché</b>${esc(b.good)}</p>`:''}${b
 <div class="bact"><button type="button" class="btn" data-bo="${key}">Modifier</button><button type="button" class="btn warn" data-bdel="${b.id}">Supprimer</button></div>`}</div>`}).join('')}</div>`;
   h+=`</div>`;
   $('bbody').innerHTML=h;
-  const f=$('bbody').querySelector('.bform');if(f&&bOpen){const first=f.querySelector('select,.bchip');if(first)first.focus({preventScroll:true});f.scrollIntoView({block:'nearest'})}
+  const f=$('bbody').querySelector('.bform');if(f&&bOpen){const first=f.querySelector('[data-b=src],select,.bchip');if(first)first.focus({preventScroll:true});f.scrollIntoView({block:'nearest'})}
 }
-$('bnew').onclick=()=>{bOpen='free';renderBil();const f=$('bbody').querySelector('.bform');if(f)f.closest('.bsec').scrollIntoView({block:'start'})};
+$('bnew').onclick=()=>{bOpen='free';bSrc='';renderBil();const f=$('bbody').querySelector('.bform');if(f)f.closest('.bsec').scrollIntoView({block:'start'})};
 $('bilan').addEventListener('click',e=>{const t=e.target;
   const o=t.closest('[data-bo]');if(o){bOpen=o.dataset.bo;renderBil();return}
   const m=t.closest('[data-m]');if(m){const on=m.getAttribute('aria-pressed')!=='true';m.setAttribute('aria-pressed',on);
@@ -1911,10 +1920,11 @@ $('bilan').addEventListener('click',e=>{const t=e.target;
     if(on&&m.dataset.m!=='-1'){const z=box.querySelector('[data-m="-1"]');if(z)z.setAttribute('aria-pressed','false')}return}
   const fe=t.closest('[data-f]');if(fe&&fe.closest('.bfeel')){fe.parentElement.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===fe&&fe.getAttribute('aria-pressed')!=='true'));return}
   const st=t.closest('[data-st]');if(st){const i=st.parentElement.querySelector('input');i.value=Math.max(0,Math.min(600,(parseInt(i.value)||0)+Number(st.dataset.st)));return}
-  const a=t.closest('[data-ba]');if(a){if(a.dataset.ba==='skip'){const tid=bOpen.slice(2);if(!bil.skip.includes(tid))bil.skip.push(tid);saveBil()}bOpen=null;renderBil();return}
+  const a=t.closest('[data-ba]');if(a){if(a.dataset.ba==='skip'){const tid=bOpen.slice(2);if(!bil.skip.includes(tid))bil.skip.push(tid);saveBil()}bOpen=null;bSrc='';renderBil();return}
   const d=t.closest('[data-bdel]');if(d){if(!confirm('Supprimer ce bilan ?'))return;bil.list=bil.list.filter(b=>b.id!==d.dataset.bdel);saveBil();renderBil();return}
   const mt=t.closest('[data-meth]');if(mt){mI=Number(mt.dataset.meth);renderMeth();location.hash='methode'}});
-$('bilan').addEventListener('change',e=>{const t=e.target;if(t.dataset.b==='wait'||t.dataset.b==='nograde'){const f=t.closest('form');
+$('bilan').addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.b==='src'){bSrc=t.value;renderBil();const s=$('bbody').querySelector('[data-b=src]');if(s)s.focus({preventScroll:true});return}if(t.dataset.b==='wait'||t.dataset.b==='nograde'){const f=t.closest('form');
   if(t.checked)f.querySelector(`[data-b="${t.dataset.b==='wait'?'nograde':'wait'}"]`).checked=false;
   const off=f.querySelector('[data-b=wait]').checked||f.querySelector('[data-b=nograde]').checked;f.querySelectorAll('.bnote input').forEach(i=>i.disabled=off)}});
 $('bilan').addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=n=>{const el=f.querySelector(`[data-b="${n}"]`);return el?(el.type==='checkbox'?el.checked:el.value.trim()):undefined};
@@ -1924,12 +1934,14 @@ $('bilan').addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=n
   if(!meth.length&&!v('other'))return say('Choisis au moins une méthode, ou « Aucune méthode particulière ».');
   if(!wait&&!nograde){if(num(g)===null)return say('Écris ta note, ou coche « Je n’ai pas encore ma note ».');if(!num(gmax))return say('Écris sur combien est la note (par exemple 20).');if(num(g)>num(gmax))return say('La note ne peut pas être plus grande que le total.')}
   const data={meth,other:v('other'),real:Math.max(0,parseInt(v('real'))||0),feel:fb?Number(fb.dataset.f):null,g:wait||nograde?'':g,gmax:gmax||'20',wait,nograde,good:v('good'),next:v('next')};
-  if(bOpen==='free'){if(!v('t'))return say('Écris l’intitulé du travail.');const c=courseOf(v('cid'));
+  if(bOpen==='free'&&bSrc&&bSrc!=='__other'){const k=tasks.find(x=>x.id===bSrc);if(!k)return say('Ce travail n’est plus dans ta liste de tâches.');
+    bil.list.push({id:'b'+Date.now().toString(36),...taskBil(k),due:k.due||todayKey(),at:Date.now(),...data})}
+  else if(bOpen==='free'){if(!v('t'))return say('Écris l’intitulé du travail.');const c=courseOf(v('cid'));
     bil.list.push({id:'b'+Date.now().toString(36),tid:null,cid:v('cid'),cn:c?c.n:'',cc:c?c.c:'',type:v('type'),t:v('t'),due:v('due'),est:0,timer:0,at:Date.now(),...data})}
   else if(bOpen.startsWith('p:')){const k=tasks.find(x=>x.id===bOpen.slice(2));if(!k){bOpen=null;renderBil();return}
     bil.list.push({id:'b'+Date.now().toString(36),tid:k.id,cid:k.cid,cn:k.cn,cc:k.cc,type:k.type,t:k.t,due:k.due||todayKey(),est:k.min||0,timer:k.prog||0,at:Date.now(),...data})}
   else{const b=bil.list.find(x=>x.id===bOpen.slice(2));if(b)Object.assign(b,data)}
-  bOpen=null;saveBil();renderBil();window.scrollTo({top:0,behavior:'smooth'})});
+  bOpen=null;bSrc='';saveBil();renderBil();window.scrollTo({top:0,behavior:'smooth'})});
 bilBadge();
 
 /* --- accueil --- */
