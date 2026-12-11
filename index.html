@@ -192,7 +192,11 @@ main{container-type:inline-size}
 .qb svg{width:40px;height:40px;flex:none;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .qb small{display:block;font-size:calc((14px)*var(--fs,1));font-weight:400;opacity:.9}
 .qb.q1{background:var(--work)}.qb.q2{background:var(--pause)}.qb.q3{background:#3a4688}
-.dash{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;align-items:start}
+/* Les encadrés se partagent toute la largeur ; une carte seule sur sa ligne s’étire aussi */
+.dash{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
+.dash .dc{flex:1 1 280px;align-content:start}
+.dash .dc .btn{align-self:end}
+#accueil .pwrap{max-width:none}
 .dc{background:var(--card);border-radius:20px;padding:18px 20px;display:grid;gap:10px}
 .dc h2{font-size:calc((19px)*var(--fs,1));display:flex;align-items:center;gap:10px}
 .dc h2 svg{width:24px;height:24px;fill:none;stroke:var(--pause);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
