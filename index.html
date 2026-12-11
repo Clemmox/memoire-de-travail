@@ -123,6 +123,7 @@ nav{display:flex;flex-direction:column;gap:6px;flex:1 0 auto}
     <button class="tab" role="tab" id="tab-minuteur" aria-selected="true" aria-controls="minuteur"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 13.5V9M9.5 2.5h5M12 2.5v3M19 6.5l1.5-1.5"/></svg><span class="lbl">Minuteur<b id="tabtime"></b></span></button>
     <button class="tab" role="tab" id="tab-planning" aria-selected="false" tabindex="-1" aria-controls="planning"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17h2M11 17h2"/></svg><span class="lbl">Planning</span></button>
     <button class="tab" role="tab" id="tab-todo" aria-selected="false" tabindex="-1" aria-controls="todo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l1.8 1.8L9 5M4 13l1.8 1.8L9 11.5M12 7h8M12 13.5h8"/><rect x="4" y="17.5" width="4" height="3.5" rx="1"/><path d="M12 19.5h8"/></svg><span class="lbl">Liste de tâches</span></button>
+    <button class="tab" role="tab" id="tab-examen" aria-selected="false" tabindex="-1" aria-controls="examen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9L12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v5c2.5 2.3 8.5 2.3 11 0v-5M21.5 9v5.5"/></svg><span class="lbl">Mes examens</span></button>
     <button class="tab" role="tab" id="tab-bilan" aria-selected="false" tabindex="-1" aria-controls="bilan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 12l2.2 2.2L15.5 9.5M8.5 17.5h7"/></svg><span class="lbl">Mes bilans<b id="tabbil"></b></span></button>
     <button class="tab" role="tab" id="tab-etude" aria-selected="false" tabindex="-1" aria-controls="etude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg><span class="lbl">Planificateur de travail</span></button>
     <button class="tab" role="tab" id="tab-methode" aria-selected="false" tabindex="-1" aria-controls="methode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span class="lbl">Méthode d’étude</span></button>
@@ -436,6 +437,47 @@ main{container-type:inline-size}
 <button class="btn tundo" id="tundo" type="button" hidden>Annuler la suppression</button>
 </div>
 </section>
+<section class="band" id="examen" role="tabpanel" aria-labelledby="tab-examen" hidden>
+<style>
+/* --- Mes examens --- */
+.xq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.xq button{min-height:96px;border-radius:14px;border:2px solid var(--line);background:var(--bg);display:grid;align-content:center;justify-items:center;gap:4px;padding:8px 4px;text-align:center;font-size:15px;font-weight:700;line-height:1.2}
+.xq button i{font-style:normal;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--card);font-size:16px}
+.xq button small{font-size:13px;font-weight:400;color:var(--soft)}
+.xq button[aria-pressed=true]{border-color:var(--pause);background:var(--pausebg)}
+.xq button[aria-pressed=true] i{background:var(--pause);color:#fff}
+.xform label.xl{display:grid;gap:4px;font-weight:500;font-size:15px}
+.xtopics{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.xtopics li{padding:3px 10px;border-radius:999px;background:var(--bg);font-size:14px}
+.xprog{display:grid;gap:4px;font-size:15px}
+.xprog .pb{height:10px;border-radius:5px;background:var(--bg);overflow:hidden}
+.xprog .pb i{display:block;height:100%;background:var(--pause);border-radius:5px}
+.xnext{margin:0;font-size:15px}
+.xwarn{margin:0;padding:10px 14px;border-radius:12px;background:var(--workbg);color:var(--work);font-size:15px}
+.xweek{margin:18px 0 8px;font-size:15px;font-weight:700;color:var(--soft)}
+.xopt{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;margin-top:6px}
+.xopt input{width:22px;height:22px;accent-color:var(--pause);flex:none}
+.xdays{display:grid;gap:6px}
+.xday{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:start;background:var(--card);border-radius:14px;padding:10px 14px}
+.xday.today{box-shadow:inset 0 0 0 2px var(--pause)}
+.xday.exam{background:var(--workbg)}
+.xday .xd{font-weight:700;font-size:15px;line-height:1.3}
+.xday .xd small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.xday .xi{display:flex;flex-wrap:wrap;gap:6px}
+.xs{display:inline-block;padding:4px 10px;border-radius:10px;background:var(--bg);border-left:5px solid var(--c);font-size:14px;line-height:1.3}
+.xs b{font-weight:700;margin-right:4px}
+.xs.done{opacity:.55;text-decoration:line-through}
+.xex{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:10px;background:var(--work);color:#fff;font-size:14px;font-weight:700}
+.xplus{display:inline-flex;align-items:center;padding:4px 10px;border-radius:10px;background:#fff3e0;color:#a35400;font-size:13px;font-weight:700}
+.xnone{color:var(--soft);font-size:14px}
+@container (max-width:620px){.xq{grid-template-columns:repeat(2,minmax(0,1fr))}.xday{grid-template-columns:minmax(0,1fr);gap:6px}}
+</style>
+<div class="pwrap">
+<div class="thead"><h1 class="ptitle">Mes examens</h1><button class="btn main" id="xadd" type="button">+ Ajouter un examen</button></div>
+<p class="tsum" id="xsum"></p>
+<div id="xbody"></div>
+</div>
+</section>
 <section class="band" id="bilan" role="tabpanel" aria-labelledby="tab-bilan" hidden>
 <style>
 /* --- Mes bilans : suivi après une interro ou un devoir --- */
@@ -462,7 +504,7 @@ main{container-type:inline-size}
 .bform h4{font-size:17px;margin:10px 0 0}
 .bform h4:first-child{margin-top:0}
 .bform .bhint{margin:0;font-size:14px;color:var(--soft)}
-.bform input[type=text],.bform input[type=date],.bform select,.bform textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
+.bform input[type=text],.bform input[type=date],.bform input[type=time],.bform select,.bform textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
 .bform textarea{min-height:70px;resize:vertical}
 .bfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 .bchips{display:flex;flex-wrap:wrap;gap:8px}
@@ -1291,7 +1333,7 @@ try{const v=JSON.parse(localStorage.getItem('mt-tasks')||'[]');if(Array.isArray(
 const saveT=()=>{try{localStorage.setItem('mt-tasks',JSON.stringify(tasks))}catch(e){}};
 const mins=m=>m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+String(m%60).padStart(2,'0'):''}`;
 function dueTxt(k){if(!k.due||k.done)return'';const t=new Date();t.setHours(12,0,0,0);const [y,m,d]=k.due.split('-').map(Number);const n=Math.round((new Date(y,m-1,d,12)-t)/864e5);
-  if(isNaN(n))return'';const txt=n<0?(n===-1?'En retard d’1 jour':`En retard de ${-n} jours`):n===0?'Pour aujourd’hui':n===1?'Pour demain':`Dans ${n} jours`;
+  if(isNaN(n))return'';const txt=k.ex?(n<=0?'Examen aujourd’hui':n===1?'Examen demain':`Examen dans ${n} jours`):n<0?(n===-1?'En retard d’1 jour':`En retard de ${-n} jours`):n===0?'Pour aujourd’hui':n===1?'Pour demain':`Dans ${n} jours`;
   return `<span class="due${n<0?' late':n<=1?' soon':''}">${txt}</span>`}
 const schoolCourses=()=>{const used=new Set(allCells());return H.courses.filter(c=>used.has(c.id))};
 function renderTasks(){
@@ -1395,11 +1437,17 @@ function studyBlocks(wd,key){const bl=[];if(!offSet.has(wd)){const sl=new Set();
     runs([...sl]).forEach(([a,b])=>bl.push({a:p2(a),b:p2(b+1),min:(b-a+1)*30,cap:(b-a+1)*30,chunks:[],done:[]}))}
   (wlog[key]||[]).forEach(e=>{let b=bl.find(x=>x.a===e.a)||bl[0];if(!b){b={a:e.a,b:'',min:0,cap:0,chunks:[],done:[]};bl.push(b)}b.done.push(e);b.cap=Math.max(0,b.cap-e.min)});
   return bl.sort((x,y)=>x.a<y.a?-1:1)}
-const HZ=21;let unplaced=[];
+const HZ=21;let unplaced=[];var exams=null;
 function schedule(){
   renderStudy();
   const base=dateOf(today),days=[];
   for(let i=0;i<HZ;i++){const dt=new Date(base);dt.setDate(base.getDate()+i);const key=dkey(dt);days.push({key,blocks:studyBlocks((today+i)%7,key)})}
+  const xp=examPlan();
+  xp.days.slice(0,HZ).forEach((d,i)=>{d.items.forEach(it=>{let b=it.extra?null:days[i].blocks.find(b=>b.a===it.a);
+      if(!b){b=days[i].blocks.find(b=>b.extra&&b.a===it.a);if(!b){b={a:it.a,b:it.b,min:it.bmin,cap:0,chunks:[],done:[],extra:true};days[i].blocks.push(b)}}
+      else b.cap=Math.max(0,b.cap-it.min);
+      b.chunks.push({k:exTask(it),min:it.min,late:false,a:it.a,off:0,parts:1,part:1})});
+    days[i].blocks.sort((x,y)=>x.a<y.a?-1:x.a>y.a?1:0)});
   const byDue=(a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:(a.at||0)-(b.at||0);
   unplaced=[];
   tasks.filter(k=>!k.done&&k.t).sort(byDue).forEach(k=>{
@@ -1416,7 +1464,7 @@ function schedule(){
         order=[...pref.filter(i=>!used.has(i)),...pref.filter(i=>used.has(i))]}
       for(let i=last+1;i<HZ;i++)order.push(i);
       let m=sg.m,o=sg.off;
-      for(const i of order){if(m<=0)break;const cap=capOf(i);if(cap<=0||cap<Math.min(15,m))continue;let give=Math.min(m,cap);const fit=days[i].blocks.find(b=>b.cap>=give);
+      for(const i of order){if(m<=0)break;const cap=capOf(i);if(cap<=0||cap<Math.min(15,m))continue;let give=Math.min(m,cap);const fit=days[i].blocks.find(b=>b.cap>=give);/* cap des moments en plus = 0 */
         for(const b of fit?[fit]:days[i].blocks){if(give<=0)break;const c=Math.min(b.cap,give);if(c<=0)continue;const ch={k,min:c,late:i>last&&!!k.due,a:b.a,off:o};o+=c;m-=c;give-=c;b.chunks.push(ch);mine.push(ch);b.cap-=c}
         used.add(i)}
       if(m>0)short=true});
@@ -1439,7 +1487,7 @@ function phasesFor(chs){let w=[];
 let dayBlocks=[];
 function logPart(c,m){if(c.logged||m<=0)return;const k=c.k,cn=courseOf(k.cid),key=dkey(dateOf(today));
   (wlog[key]||(wlog[key]=[])).push({id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),tid:k.id,min:m,a:c.a,n:cn?cn.n:(k.cn||'Tâche'),c:cn?cn.c:(k.cc||'#8c96a8'),type:k.type,t:k.t});
-  k.prog=(k.prog||0)+m;if(k.prog>=k.min)k.done=true;c.loggedMin=(c.loggedMin||0)+m;if(c.loggedMin>=c.min)c.logged=true;saveLog();saveT();checkBadges()}
+  k.prog=(k.prog||0)+m;if(k.ex)exLog(k.ex,k.sk,m);if(k.prog>=k.min)k.done=true;c.loggedMin=(c.loggedMin||0)+m;if(c.loggedMin>=c.min)c.logged=true;saveLog();saveT();checkBadges()}
 function logChunk(c){logPart(c,c.min-(c.loggedMin||0))}
 function renderDay(){
   const days=schedule(),i=dSel-today,dt=dateOf(dSel),key=dkey(dt),wd=((dSel%7)+7)%7;
@@ -1454,7 +1502,7 @@ function renderDay(){
   const nT=new Set(blocks.flatMap(b=>b.chunks.map(c=>c.k.id))).size;
   let head='';
   if(off)head+='<div class="offbanner"><strong>Jour de pause</strong><p style="margin:4px 0 0">Pas d’étude prévue ce jour-là. Profite pour te reposer.</p></div>';
-  else if(!tasks.some(k=>!k.done&&k.t))head+='<p class="tnote">Ajoute tes tâches dans l’onglet Liste de tâches : ton travail du jour se calculera tout seul, en commençant par les plus urgentes.</p>';
+  else if(!tasks.some(k=>!k.done&&k.t)&&!blocks.some(b=>b.chunks.length))head+='<p class="tnote">Ajoute tes tâches dans l’onglet Liste de tâches : ton travail du jour se calculera tout seul, en commençant par les plus urgentes.</p>';
   else head+=`<p class="tsum">${nT?`Au programme : ${nT} tâche${nT>1?'s':''} · ${mins(planned)}`:'Rien de prévu dans tes moments d’étude.'}${doneM?` · déjà fait : ${mins(doneM)}`:''}</p>`;
   if(unplaced.length&&i>=0)head+=`<p class="tnote">${unplaced.length>1?`${unplaced.length} tâches ne rentrent`:'Une tâche ne rentre'} pas dans ta routine de travail des 3 prochaines semaines. Augmente ton temps d’étude dans « Ma routine de travail ».</p>`;
   $('doff').innerHTML=head;
@@ -1464,7 +1512,7 @@ function renderDay(){
     const rows=b.done.map(e=>`<label class="chunk done"><input type="checkbox" checked data-lid="${esc(e.id)}"${can?'':' disabled'}><i style="background:${esc(e.c)}"></i><span><b>${esc(e.n)} · ${esc(e.type)}</b>${esc(e.t)}<small>${mins(e.min)} · fait</small></span></label>`).join('')+
       b.chunks.map((c,ci)=>{const cn=courseOf(c.k.cid);return `<label class="chunk"><input type="checkbox" data-bi="${it.bi}" data-ci="${ci}"${i===0?'':' disabled'} aria-label="C’est fait"><i style="background:${esc(cn?cn.c:(c.k.cc||'#8c96a8'))}"></i><span><b>${esc(cn?cn.n:(c.k.cn||'Tâche'))} · ${esc(c.k.type)}</b>${esc(c.k.t)}<small>${mins(c.min)}${c.parts>1?` · partie ${c.part} sur ${c.parts}`:''}${c.late?' · après l’échéance':''}</small>${dueTxt(c.k)}</span></label>`}).join('');
     const ph=b.chunks.length&&i===0?phasesFor(b.chunks):null;
-    return `<div class="it st"><div class="t">${esc(it.a)}</div><div class="b"><strong>Moment d’étude</strong><small>${b.b?`jusqu’à ${esc(b.b)} · ${mins(b.min)}`:''}${b.cap>0&&b.chunks.length?` · encore ${mins(b.cap)} de libre`:''}</small>
+    return `<div class="it st"><div class="t">${esc(it.a)}</div><div class="b"><strong>${b.extra?'Moment d’étude en plus':'Moment d’étude'}</strong><small>${b.b?`jusqu’à ${esc(b.b)} · ${mins(b.min)}`:''}${b.cap>0&&b.chunks.length?` · encore ${mins(b.cap)} de libre`:''}</small>
       ${rows||`<p class="free">${tasks.some(k=>!k.done&&k.t)?'Temps libre : avance une révision ou relis tes notes de cours.':'Aucune tâche pour ce moment.'}</p>`}
       ${ph?`<button type="button" class="btn go" data-go="${it.bi}">Lancer le minuteur · ${ph.filter(x=>x.k[0]==='w').map(x=>x.min+' min').join(' + ')}</button>`:''}</div></div>`}).join('')
     :(off?'':'<p class="dempty">Pas de moment de travail prévu ce jour-là. Règle ton temps de travail dans « Ma routine de travail ».</p>');
@@ -1474,7 +1522,7 @@ function renderDay(){
   $('tmr').innerHTML=tc.length?tc.map(c=>`<span style="background:${esc(c.c)};color:${ink(c.c)}">${esc(c.n)}</span>`).join(''):'<span style="background:var(--bg);color:var(--soft);font-weight:400">Ton horaire de cours est vide.</span>';
 }
 $('agenda').addEventListener('change',e=>{const t=e.target;const key=dkey(dateOf(dSel));
-  if(t.dataset.lid){const L=wlog[key]||[],j=L.findIndex(x=>x.id===t.dataset.lid);if(j<0)return;const en=L[j];L.splice(j,1);const k=tasks.find(x=>x.id===en.tid);if(k){k.prog=Math.max(0,(k.prog||0)-en.min);if(k.prog<k.min)k.done=false}}
+  if(t.dataset.lid){const L=wlog[key]||[],j=L.findIndex(x=>x.id===t.dataset.lid);if(j<0)return;const en=L[j];L.splice(j,1);const k=tasks.find(x=>x.id===en.tid);if(k){k.prog=Math.max(0,(k.prog||0)-en.min);if(k.prog<k.min)k.done=false}else if(String(en.tid).startsWith('x:')){const r=en.tid.slice(2),q=r.indexOf('#');exLog(r.slice(0,q),r.slice(q+1),-en.min)}}
   else if(t.dataset.bi){const c=dayBlocks[t.dataset.bi]?.chunks[t.dataset.ci];if(!c)return;logChunk(c)}
   else return;
   saveLog();saveT();renderDay()});
@@ -1744,6 +1792,8 @@ const TOUR=[
  {c:'La liste de tâches',tab:'todo',sel:'#ttab',h:'Remplir ta tâche',t:'Pour chaque tâche, choisis la matière et le type de travail, écris l’intitulé, puis indique l’échéance et le temps que tu penses y passer.'},
  {c:'La liste de tâches',tab:'todo',sel:'#ttab .play',h:'Lancer le minuteur',t:'Ce bouton violet lance le minuteur pour cette tâche. Pendant la séance, « Comment faire ? » te conseille une méthode d’étude.'},
  {c:'La liste de tâches',tab:'todo',sel:'#ttab .ck',h:'Cocher une tâche faite',t:'Quand ta tâche est terminée, coche-la. Elle passe en bas de la liste.'},
+ {c:'Mes examens',tab:'examen',sel:'#xadd',h:'Ajouter un examen',t:'Note chaque examen : la matière, la date, ce que tu dois revoir et la quantité de travail, de 1 (presque pas) à 4 (énormément).'},
+ {c:'Mes examens',tab:'examen',sel:'#xbody',h:'Ton planning de révisions',t:'L’application répartit tes séances de révision avant chaque examen, en alternant les matières. Elles s’ajoutent toutes seules à ton travail du jour.'},
  {c:'Mes bilans',tab:'bilan',sel:'#bbody .bsec',h:'Faire ton bilan',t:'Après une interro ou un devoir, il apparaît ici. Note la méthode utilisée, le temps vraiment passé, ce que tu as ressenti et ta note.'},
  {c:'Mes bilans',tab:'bilan',sel:'#bnew',h:'Ajouter un bilan',t:'Une interro qui n’était pas dans ta liste ? Ce bouton te permet d’en faire le bilan quand même. Plus bas, l’application te montre la méthode qui te réussit le mieux.'},
  {c:'Le travail du jour',tab:'etude',pre:()=>sview('day'),sel:'#etude .views',h:'Le planificateur de travail',t:'Ici, deux vues : ton travail du jour et ta routine de travail.'},
@@ -1763,7 +1813,7 @@ const TOUR=[
  {c:'La fin de journée',tab:'fin-journee',sel:'#flist .op',h:'Les raccourcis',t:'Ces boutons t’emmènent directement au bon endroit pour terminer une étape.'},
  {c:'La fin de journée',tab:'fin-journee',sel:'#fproud',h:'Ta réussite du jour',t:'Note une chose dont tu es fier ou fière aujourd’hui. Chaque petit pas compte !'},
  {c:'Fin',tab:'tutoriel',sel:'#chaps',h:'Bravo, tu connais l’application !',t:'Tu peux revenir ici quand tu veux pour revoir un point précis.'}];
-const CHAPS=[['L’accueil','accueil'],['Le minuteur','minuteur'],['Le planning','planning'],['L’horaire de cours','planning'],['La liste de tâches','todo'],['Mes bilans','bilan'],['Le travail du jour','etude'],['La routine de travail','etude'],['Les méthodes d’étude','methode'],['Le sac','sac'],['La fin de journée','fin-journee']];
+const CHAPS=[['L’accueil','accueil'],['Le minuteur','minuteur'],['Le planning','planning'],['L’horaire de cours','planning'],['La liste de tâches','todo'],['Mes examens','examen'],['Mes bilans','bilan'],['Le travail du jour','etude'],['La routine de travail','etude'],['Les méthodes d’étude','methode'],['Le sac','sac'],['La fin de journée','fin-journee']];
 let tour=null,tSave={i:0,done:false,seen:false,v:[]};
 try{const v=JSON.parse(localStorage.getItem('mt-tour')||'null');if(v)tSave={...tSave,...v}}catch(e){}
 const saveTour=()=>{try{localStorage.setItem('mt-tour',JSON.stringify(tSave))}catch(e){}};
@@ -1811,6 +1861,149 @@ function tPlace(){if(!tour)return;const asR=document.querySelector('aside').getB
 let tRaf=0;const tRe=()=>{if(!tour||tRaf)return;tRaf=requestAnimationFrame(()=>{tRaf=0;tPlace()})};
 addEventListener('resize',tRe);addEventListener('scroll',tRe,true);
 document.addEventListener('keydown',e=>{if(!tour)return;if(e.key==='Escape')tourEnd(false);else if(e.key==='ArrowRight'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))tourGo(1);else if(e.key==='ArrowLeft'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))tourGo(-1)});
+
+/* --- mes examens : horaire d'examens et planning de révisions --- */
+const EXQ=[null,{n:'Presque pas',h:'± 1 h de révisions',m:60},{n:'Un peu',h:'2 à 4 h de révisions',m:180},{n:'Beaucoup',h:'5 à 7 h de révisions',m:360},{n:'Énormément',h:'8 h et plus',m:540}];
+exams={list:[],extra:true};
+try{const v=JSON.parse(localStorage.getItem('mt-exam')||'null');if(v&&Array.isArray(v.list))exams={extra:true,...v}}catch(e){}
+const saveExam=()=>{try{localStorage.setItem('mt-exam',JSON.stringify(exams))}catch(e){}};
+let xOpen=null,xQ=0;
+const dayIdx=k=>{const [y,m,d]=k.split('-').map(Number);return Math.round((new Date(y,m-1,d,12)-dateOf(today))/864e5)};
+const exCourse=x=>{const c=courseOf(x.cid);return {n:c?c.n:(x.cn||'Examen'),c:c?c.c:(x.cc||'#8c96a8')}};
+const dLong=k=>{const [y,m,d]=k.split('-').map(Number),dt=new Date(y,m-1,d,12);return `${DAYS[(dt.getDay()+6)%7]} ${d} ${MOIS[m-1]}`};
+const MOIS3=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const dShort=k=>{const [y,m,d]=k.split('-').map(Number),dt=new Date(y,m-1,d,12);return `${DAYS[(dt.getDay()+6)%7].slice(0,3)}. ${d} ${MOIS3[m-1]}`};
+const inTxt=n=>n===0?'aujourd’hui':n===1?'demain':n<0?(n===-1?'hier':`il y a ${-n} jours`):`dans ${n} jours`;
+/* Découpe un examen en séances, à partir des chapitres à revoir et de la quantité de travail */
+function exSessions(x){const total=EXQ[x.q||2].m,T=(x.topics||[]).map(t=>t.trim()).filter(Boolean),fin=total>=180?30:0,budget=total-fin,out=[];
+  const add=(key,label,min)=>{const done=(x.done||{})[key]||0;out.push({key,label,min,done,rem:Math.max(0,min-done)})};
+  if(T.length){const per=budget/T.length;T.forEach((t,j)=>{const n=Math.max(1,Math.ceil(per/45)),m=Math.max(15,Math.round(per/n/5)*5);for(let p=1;p<=n;p++)add(`${j}|${t}|${p}`,n>1?`${t} (partie ${p} sur ${n})`:t,m)})}
+  else{const n=Math.max(1,Math.ceil(budget/45)),m=Math.max(15,Math.round(budget/n/5)*5);for(let p=1;p<=n;p++)add(`g|${p}`,`Révision ${p} sur ${n}`,m)}
+  if(fin)add('fin','Tout revoir une dernière fois',fin);
+  return out}
+function exLog(id,key,m){const x=exams.list.find(e=>e.id===id);if(!x)return;x.done=x.done||{};x.done[key]=Math.max(0,(x.done[key]||0)+m);if(!x.done[key])delete x.done[key];saveExam()}
+/* Moments libres du planning pour ajouter du temps d'étude en plus */
+function extraSlots(wd,n){const taken=new Set((proposal[wd]||[]));const free=s=>s>=2&&s<SLOTS&&!plan[`${wd}-${s}`]&&!taken.has(s);
+  let best=null;for(let st=2;st+n<=SLOTS;st++){let ok=true;for(let i=0;i<n;i++)if(!free(st+i)){ok=false;break}if(ok){const sc=Math.abs(st-sp.hour);if(!best||sc<best.sc)best={st,sc}}}
+  if(best)return {a:best.st,n};
+  const c=[];for(let s=2;s<SLOTS;s++)if(free(s))c.push(s);if(!c.length)return null;c.sort((a,b)=>Math.abs(a-sp.hour)-Math.abs(b-sp.hour));return {a:c[0],n:1}}
+/* Planning de révisions : répartit les séances avant chaque examen, en espaçant les matières */
+let xpLast=null;
+function examPlan(){const res={days:[],byEx:{}};if(!exams||!exams.list)return res;
+  const up=exams.list.filter(x=>x.date&&dayIdx(x.date)>=1);if(!up.length)return res;
+  const EH=Math.min(120,Math.max(...up.map(x=>dayIdx(x.date))));
+  const days=[];for(let i=0;i<EH;i++){const wd=((today+i)%7+7)%7,key=dkey(dateOf(today+i)),bl=studyBlocks(wd,key);
+    days.push({i,wd,key,cap:bl.reduce((a,b)=>a+b.cap,0),caps:bl.map(b=>({a:b.a,b:b.b,min:b.min,cap:b.cap})),extra:0,extraItems:[],load:0,items:[],off:offSet.has(wd),hasExam:up.some(x=>dayIdx(x.date)===i)})}
+  const all=[];
+  up.forEach(x=>{const E=dayIdx(x.date),ss=exSessions(x).filter(t=>t.rem>0);res.byEx[x.id]={placed:[],miss:0};const n=ss.length;if(!n)return;
+    const S=Math.max(0,E-Math.min(28,Math.max(7,n*2)));
+    ss.forEach((t,j)=>all.push({x,s:t,j,E,min:t.rem,fin:t.key==='fin',tg:Math.min(E-1,S+Math.round((j+1)*(E-1-S)/n))}))});
+  /* « tout revoir » est placé en dernier, après les autres séances de l'examen */
+  all.sort((a,b)=>(a.fin-b.fin)||a.tg-b.tg||a.E-b.E);
+  const xMax=d=>exams.extra?(d.off?90:120):0;
+  const lastDay={};
+  all.forEach(it=>{let best=null;
+    for(let i=it.fin?lastDay[it.x.id]||0:0;i<it.E&&i<EH;i++){const d=days[i],fit=d.caps.find(b=>b.cap>=it.min),ex=fit?0:it.min;if(d.extra+ex>xMax(d))continue;
+      let c=i<it.tg?it.tg-i:(i-it.tg)*1.5;
+      if(d.items.some(o=>o.x===it.x))c+=4;
+      if(i>0&&days[i-1].items.some(o=>o.x===it.x))c+=1;
+      if(i+1<EH&&days[i+1].items.some(o=>o.x===it.x))c+=1;
+      if(ex)c+=2+(d.extra+ex)/30+(d.off?3:0);
+      if(d.hasExam)c+=2;
+      c+=d.load/90;
+      if(!best||c<best.c)best={i,c}}
+    if(!best){res.byEx[it.x.id].miss+=it.min;return}
+    const d=days[best.i],fit=d.caps.find(b=>b.cap>=it.min);
+    if(fit){fit.cap-=it.min;it.a=fit.a;it.b=fit.b;it.bmin=fit.min}else{d.extra+=it.min;d.extraItems.push(it)}
+    it.i=best.i;d.items.push(it);d.load+=it.min;lastDay[it.x.id]=Math.max(lastDay[it.x.id]||0,best.i)});
+  /* remet les séances de chaque examen dans l'ordre des chapitres, du premier jour au dernier */
+  up.forEach(x=>{const mine=all.filter(it=>it.x===x&&it.i!==undefined&&!it.fin),byMin={};
+    mine.forEach(it=>(byMin[it.min]=byMin[it.min]||[]).push(it));
+    Object.values(byMin).forEach(L=>{const ses=L.map(it=>({s:it.s,j:it.j})).sort((a,b)=>a.j-b.j);
+      L.sort((a,b)=>a.i-b.i||((a.a||'~')<(b.a||'~')?-1:(a.a||'~')>(b.a||'~')?1:0)).forEach((it,k)=>{it.s=ses[k].s;it.j=ses[k].j})});
+    all.filter(it=>it.x===x&&it.i!==undefined).forEach(it=>res.byEx[x.id].placed.push({i:it.i,s:it.s}))});
+  // heures : d'abord les moments d'étude habituels, puis du temps en plus
+  days.forEach(d=>{const extra=d.extraItems;d.extraMin=d.extra;d.extraAt='';d.items.sort((a,b)=>a.E-b.E||a.fin-b.fin||a.j-b.j);
+    if(extra.length){const r=extraSlots(d.wd,Math.ceil(d.extraMin/30));const a=r?p2(r.a):'',b=r?p2(r.a+r.n):'';d.extraAt=a;
+      extra.forEach(it=>{it.a=a||'—';it.b=b;it.bmin=r?r.n*30:d.extraMin;it.extra=true})}});
+  res.days=days;xpLast=res;return res}
+const exTask=it=>{const c=exCourse(it.x);return {id:`x:${it.x.id}#${it.s.key}`,ex:it.x.id,sk:it.s.key,cid:it.x.cid,cn:c.n,cc:c.c,type:'Réviser',t:it.s.label,min:it.min,prog:0,due:it.x.date,done:false,at:0}};
+/* Affichage de l'onglet */
+function exForm(x){const cs=H.courses,other=x.cid==='__other'||(!x.cid&&x.cn);
+  return `<form class="bform xform" data-xform="${esc(xOpen)}">
+<h4>Quelle matière ?</h4>
+<select data-x="cid" aria-label="Matière"><option value="">Choisis la matière…</option>${cs.map(c=>`<option value="${esc(c.id)}"${c.id===x.cid?' selected':''}>${esc(c.n)}</option>`).join('')}<option value="__other"${other?' selected':''}>Autre matière</option></select>
+<input type="text" data-x="cn" value="${esc(other?x.cn||'':'')}" maxlength="40" placeholder="Nom de la matière" aria-label="Nom de la matière"${other?'':' hidden'}>
+<div class="bfields"><label class="xl">Date de l’examen<input type="date" data-x="date" value="${esc(x.date||'')}"></label><label class="xl">Heure (facultatif)<input type="time" data-x="time" value="${esc(x.time||'')}"></label></div>
+<input type="text" data-x="title" value="${esc(x.title||'')}" maxlength="80" placeholder="Précision (facultatif) : écrit, oral, chapitres 1 à 4…" aria-label="Précision">
+<h4>Que dois-tu revoir ?</h4>
+<p class="bhint">Écris un chapitre ou un thème par ligne. Chaque ligne deviendra une ou plusieurs séances de révision.</p>
+<textarea data-x="topics" rows="5" placeholder="Les fractions&#10;Les équations&#10;La géométrie">${esc((x.topics||[]).join('\n'))}</textarea>
+<h4>Combien de travail pour cette matière ?</h4>
+<div class="xq">${EXQ.slice(1).map((q,i)=>`<button type="button" data-q="${i+1}" aria-pressed="${xQ===i+1}"><i>${i+1}</i>${q.n}<small>${q.h}</small></button>`).join('')}</div>
+<p class="bmsg" data-x="msg" hidden></p>
+<div class="bact"><button type="submit" class="btn main">Enregistrer l’examen</button><button type="button" class="btn" data-xa="cancel">Annuler</button></div>
+</form>`}
+function renderExam(){renderStudy();const xp=examPlan(),now=exams.list.filter(x=>x.date&&dayIdx(x.date)>=0).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.time||'')<(b.time||'')?-1:1),past=exams.list.filter(x=>x.date&&dayIdx(x.date)<0).sort((a,b)=>a.date<b.date?1:-1);
+  const totRem=now.reduce((a,x)=>a+exSessions(x).reduce((s,t)=>s+t.rem,0),0);
+  $('xsum').textContent=now.length?`${now.length} examen${now.length>1?'s':''} à venir · ${mins(totRem)} de révisions à faire · premier examen ${inTxt(dayIdx(now[0].date))}.`:'Ajoute tes examens : l’application prépare ton planning de révisions et l’ajoute à ton travail du jour.';
+  let h='';
+  if(xOpen==='new'){h+=`<div class="bsec"><h2>Nouvel examen</h2><div class="bcard">${exForm({})}</div></div>`}
+  // horaire d'examens, semaine par semaine
+  h+=`<div class="bsec"><h2>Mon horaire d’examens</h2>`;
+  if(!now.length)h+=`<p class="bempty">Aucun examen à venir.</p>`;
+  let wk='';
+  h+=now.map(x=>{const c=exCourse(x),ss=exSessions(x),tot=ss.reduce((a,t)=>a+t.min,0),dn=ss.reduce((a,t)=>a+Math.min(t.min,t.done),0),pl=(xp.byEx[x.id]||{placed:[],miss:0}),n=dayIdx(x.date);
+    const [y,m,d]=x.date.split('-').map(Number),dt=new Date(y,m-1,d,12);dt.setDate(dt.getDate()-((dt.getDay()+6)%7));const w=`Semaine du ${dt.getDate()} ${MOIS[dt.getMonth()]}`;
+    const head=w!==wk?`<p class="xweek">${w}</p>`:'';wk=w;
+    const nx=pl.placed.slice().sort((a,b)=>a.i-b.i)[0];
+    if(xOpen===x.id)return head+`<div class="bcard" style="--c:${esc(c.c)}">${exForm(x)}</div>`;
+    return head+`<div class="bcard" style="--c:${esc(c.c)}"><p class="bk">${dLong(x.date)}${x.time?` · ${esc(x.time)}`:''} · ${inTxt(n)}</p><h3>${esc(c.n)}${x.title?` <small style="font-weight:400;color:var(--soft)">· ${esc(x.title)}</small>`:''}</h3>
+<div class="btags"><span class="btag">${x.q}. ${EXQ[x.q].n} · ${EXQ[x.q].h}</span></div>
+${(x.topics||[]).length?`<ul class="xtopics">${x.topics.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+<div class="xprog"><span>Révisé : <b>${mins(dn)}</b> sur ${mins(tot)}</span><span class="pb"><i style="width:${tot?Math.round(100*dn/tot):0}%"></i></span></div>
+${n>0?(nx?`<p class="xnext">Prochaine séance : <b>${nx.i===0?'aujourd’hui':nx.i===1?'demain':dLong(dkey(dateOf(today+nx.i)))}</b> · ${esc(nx.s.label)}</p>`:dn>=tot?'<p class="xnext">Toutes les révisions sont faites. Bravo !</p>':''):'<p class="xnext">C’est le jour de l’examen. Bon courage !</p>'}
+${pl.miss?`<p class="xwarn">Il manque ${mins(pl.miss)} de place pour tout réviser avant l’examen. Augmente ton temps d’étude dans « Ma routine de travail » ou autorise le temps en plus ci-dessous.</p>`:''}
+<div class="bact"><button type="button" class="btn" data-xe="${esc(x.id)}">Modifier</button><button type="button" class="btn warn" data-xdel="${esc(x.id)}">Supprimer</button></div></div>`}).join('');
+  h+=`<label class="xopt"><input type="checkbox" id="xextra"${exams.extra?' checked':''}> Ajouter du temps d’étude en plus si ma routine ne suffit pas (2 h maximum par jour)</label></div>`;
+  // planning de révisions jour par jour
+  if(xp.days.length){const lastK=now.length?now[now.length-1].date:'';
+    const rows=[];for(let i=0;i<=dayIdx(lastK);i++){const key=dkey(dateOf(today+i)),d=xp.days[i],ex=now.filter(x=>x.date===key);
+      const doneToday=i===0?(wlog[key]||[]).filter(e=>String(e.tid).startsWith('x:')):[];
+      const items=(d?d.items:[]).slice().sort((a,b)=>(a.extra?1:0)-(b.extra?1:0)||((a.a||'')<(b.a||'')?-1:(a.a||'')>(b.a||'')?1:0)||a.E-b.E||a.fin-b.fin||a.j-b.j);
+      let cell=ex.map(x=>`<span class="xex">📝 Examen : ${esc(exCourse(x).n)}${x.time?` · ${esc(x.time)}`:''}</span>`).join('');
+      cell+=doneToday.map(e=>`<span class="xs done" style="--c:${esc(e.c)}"><b>${esc(e.n)}</b> ${esc(e.t)} · ${mins(e.min)}</span>`).join('');
+      cell+=items.map(it=>{const c=exCourse(it.x);return `<span class="xs" style="--c:${esc(c.c)}"><b>${esc(c.n)}</b> ${esc(it.s.label)} · ${mins(it.min)}</span>`}).join('');
+      if(d&&d.extraMin)cell+=`<span class="xplus">+ ${mins(d.extraMin)} en plus${d.extraAt?` à ${esc(d.extraAt)}`:''}</span>`;
+      if(!cell)cell=`<span class="xnone">${d&&d.off?'Jour de pause':'Pas de révision prévue'}</span>`;
+      rows.push(`<div class="xday${i===0?' today':''}${ex.length?' exam':''}"><div class="xd">${i===0?'Aujourd’hui':i===1?'Demain':dShort(key)}<small>${d&&d.load?mins(d.load)+' de révisions':''}</small></div><div class="xi">${cell}</div></div>`)}
+    h+=`<div class="bsec"><h2>Mon planning de révisions</h2><p class="bhint">Les séances sont espacées et les matières alternées. Elles s’ajoutent chaque jour à ton travail du jour, dans l’onglet Planificateur de travail.</p><div class="xdays">${rows.join('')}</div></div>`}
+  if(past.length)h+=`<div class="bsec"><h2>Examens passés</h2><div class="blist">${past.map(x=>{const c=exCourse(x);return `<div class="bcard" style="--c:${esc(c.c)}"><p class="bk">${dLong(x.date)}</p><h3>${esc(c.n)}</h3><div class="bact"><button type="button" class="btn warn" data-xdel="${esc(x.id)}">Supprimer</button></div></div>`}).join('')}</div></div>`;
+  $('xbody').innerHTML=h;
+  const f=$('xbody').querySelector('.xform');if(f){f.scrollIntoView({block:'nearest'});const s=f.querySelector('select');if(s)s.focus({preventScroll:true})}}
+$('xadd').onclick=()=>{xOpen='new';xQ=0;renderExam();const f=$('xbody').querySelector('.xform');if(f)f.closest('.bsec').scrollIntoView({block:'start'})};
+$('examen').addEventListener('click',e=>{const t=e.target;
+  const q=t.closest('[data-q]');if(q){xQ=Number(q.dataset.q);q.parentElement.querySelectorAll('[data-q]').forEach(b=>b.setAttribute('aria-pressed',b===q));return}
+  const ed=t.closest('[data-xe]');if(ed){const x=exams.list.find(e=>e.id===ed.dataset.xe);if(x){xOpen=x.id;xQ=x.q||0;renderExam()}return}
+  const a=t.closest('[data-xa]');if(a){xOpen=null;renderExam();return}
+  const d=t.closest('[data-xdel]');if(d){if(!confirm('Supprimer cet examen et ses révisions prévues ?'))return;exams.list=exams.list.filter(x=>x.id!==d.dataset.xdel);saveExam();renderExam()}});
+$('examen').addEventListener('change',e=>{const t=e.target;
+  if(t.id==='xextra'){exams.extra=t.checked;saveExam();renderExam();return}
+  if(t.dataset.x==='cid'){const i=t.closest('form').querySelector('[data-x=cn]');i.hidden=t.value!=='__other';if(!i.hidden)i.focus()}});
+$('examen').addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=n=>f.querySelector(`[data-x="${n}"]`).value.trim();
+  const msg=f.querySelector('[data-x=msg]'),say=t=>{msg.hidden=false;msg.textContent=t;msg.scrollIntoView({block:'nearest'})};
+  const cid=v('cid'),cn=v('cn'),date=v('date');
+  if(!cid)return say('Choisis la matière de l’examen.');
+  if(cid==='__other'&&!cn)return say('Écris le nom de la matière.');
+  if(!date)return say('Indique la date de l’examen.');
+  if(dayIdx(date)<0)return say('Cette date est déjà passée.');
+  if(!xQ)return say('Choisis la quantité de travail, de 1 à 4.');
+  const c=cid==='__other'?null:courseOf(cid);
+  const data={cid:cid==='__other'?'':cid,cn:c?c.n:cn,cc:c?c.c:'#8c96a8',date,time:v('time'),title:v('title'),topics:v('topics').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,30),q:xQ};
+  if(xOpen==='new')exams.list.push({id:'e'+Date.now().toString(36),done:{},...data});
+  else{const x=exams.list.find(e=>e.id===xOpen);if(x)Object.assign(x,data)}
+  xOpen=null;saveExam();renderExam();window.scrollTo({top:0,behavior:'smooth'})});
+if(!$('vDay').hidden)renderDay();
 
 /* --- mes bilans : suivi après une interro ou un devoir --- */
 const FEEL=[['😣','Difficile'],['😐','Moyen'],['🙂','Bien'],['😄','Très bien']];
@@ -1971,6 +2164,8 @@ function renderHome(){
    <div class="dc"><h2>${ic('etude')}Mon travail du jour</h2>${work}<button type="button" class="btn" data-hgo="etude-day">Voir mon travail du jour</button></div>
    <div class="dc"><h2>${ic('todo')}À faire bientôt</h2>${soon}<button type="button" class="btn" data-hgo="todo-add">+ Ajouter une tâche</button></div>
    <div class="dc"><h2>${ic('sac')}Pour demain</h2>${tomo}<button type="button" class="btn" data-hgo="sac">Préparer mon sac</button></div>
+   ${(()=>{const nx=exams.list.filter(x=>x.date&&dayIdx(x.date)>=0).sort((a,b)=>a.date<b.date?-1:1);if(!nx.length)return'';const x=nx[0],c=exCourse(x),rem=exSessions(x).reduce((a,t)=>a+t.rem,0);
+     return `<div class="dc"><h2>${ic('examen')}Mes examens</h2><p class="big" style="font-size:22px">${esc(c.n)} <small>${inTxt(dayIdx(x.date))}</small></p><p>${nx.length>1?`${nx.length} examens à venir · `:''}${rem?`encore ${mins(rem)} de révisions pour cet examen`:'révisions terminées pour cet examen'}</p><button type="button" class="btn" data-hgo="examen">Voir mes examens</button></div>`})()}
    ${(()=>{const n=bilPending().length,w=bil.list.filter(b=>b.wait).length;return n||w?`<div class="dc"><h2>${ic('bilan')}Mes bilans</h2><p class="big">${n+w} <small>à compléter</small></p><p>${n?`${n} interro${n>1?'s ou devoirs':' ou devoir'} à faire le bilan`:''}${n&&w?' · ':''}${w?`${w} note${w>1?'s':''} à ajouter`:''}</p><button type="button" class="btn" data-hgo="bilan">Faire mes bilans</button></div>`:''})()}
    <div class="dc"><h2>${ic('methode')}La méthode du jour</h2><p class="big" style="font-size:22px">${esc(mm.n)}</p><p>${esc(mm.steps[0])}</p><button type="button" class="btn" data-hgo="meth-${mi}">Découvrir la méthode</button></div>`;
 }
@@ -1998,7 +2193,7 @@ function renderSucc(){
 /* --- onglets --- */
 const TABS=[...document.querySelectorAll('.tab')];
 const ids=TABS.map(t=>t.getAttribute('aria-controls'));
-function show(id){if(!ids.includes(id))id='accueil';TABS.forEach(t=>{const c=t.getAttribute('aria-controls'),on=c===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;$(c).hidden=!on});if(id==='todo')renderTForm();if(id==='bilan')renderBil();bilBadge();if(id==='sac')renderBag();if(id==='fin-journee')renderFin();if(id==='premiere-connexion')renderPc();if(id==='tutoriel')renderTuto();if(id==='accueil')renderHome();if(id==='succes')renderSucc();if(id==='methode')renderMeth();if(id==='etude'){renderStudy();if(!$('vDay').hidden)renderDay()}}
+function show(id){if(!ids.includes(id))id='accueil';TABS.forEach(t=>{const c=t.getAttribute('aria-controls'),on=c===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;$(c).hidden=!on});if(id==='todo')renderTForm();if(id==='bilan')renderBil();if(id==='examen')renderExam();bilBadge();if(id==='sac')renderBag();if(id==='fin-journee')renderFin();if(id==='premiere-connexion')renderPc();if(id==='tutoriel')renderTuto();if(id==='accueil')renderHome();if(id==='succes')renderSucc();if(id==='methode')renderMeth();if(id==='etude'){renderStudy();if(!$('vDay').hidden)renderDay()}}
 TABS.forEach(t=>t.addEventListener('click',()=>{const id=t.getAttribute('aria-controls');if(location.hash!=='#'+id)location.hash=id;else show(id)}));
 document.querySelector('nav').addEventListener('keydown',e=>{const i=TABS.indexOf(document.activeElement);if(i<0)return;let j=null;
   if(e.key==='ArrowDown')j=(i+1)%TABS.length;else if(e.key==='ArrowUp')j=(i-1+TABS.length)%TABS.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=TABS.length-1;
